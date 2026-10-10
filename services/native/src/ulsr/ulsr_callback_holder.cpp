@@ -96,7 +96,8 @@ bool UlsrCallbackHolder::SyncUlsrNotify()
         std::memory_order_acq_rel, std::memory_order_acquire)) {
         POWER_HILOGW(FEATURE_SUSPEND, "ULSRcb SyncUlsrNotify invalid state transition, state: %{public}d, "
             "expected: %{public}d", static_cast<int32_t>(callbackState_.load()), static_cast<int32_t>(expected));
-        return false;
+        // Skip execute OnSyncUlsr callbacks but not block the ULSR flow, return true to indicate success
+        return true;
     }
 
     std::lock_guard<std::mutex> lock(callbacksMutex_);
