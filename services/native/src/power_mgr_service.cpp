@@ -2025,6 +2025,9 @@ PowerErrors PowerMgrService::UnLock(const sptr<IRemoteObject>& remoteObj, const 
 bool PowerMgrService::QueryRunningLockLists(
     std::map<std::string, RunningLockInfo>& runningLockLists, uint64_t displayId)
 {
+    if (!Permission::IsSystem()) {
+        return false;
+    }
     std::lock_guard lock(lockMutex_);
     if (!Permission::IsPermissionGranted("ohos.permission.RUNNING_LOCK")) {
         return false;
@@ -2988,7 +2991,11 @@ void PowerMgrService::ExternalScreenInit()
 
     bool isSwitchOpen = stateMachine->IsLidOrSwitchOpen();
     bool isScreenOn = stateMachine->IsScreenOn();
-    stateMachine->SetExternalScreenNumber(static_cast<int32_t>(screenIds.size()) - 1);
+    if (stateMachine->HasCoverScreen()) {
+        stateMachine->SetExternalScreenNumber(static_cast<int32_t>(screenIds.size()) - 2);
+    } else {
+        stateMachine->SetExternalScreenNumber(static_cast<int32_t>(screenIds.size()) - 1);
+    }
     POWER_HILOGI(
         COMP_SVC, "Init external screen, isSwitchOpen: %{public}d, isScreenOn: %{public}d", isSwitchOpen, isScreenOn);
     if (isScreenOn) {
@@ -3071,7 +3078,6 @@ void PowerMgrService::ExternalScreenListener::OnConnect(uint64_t screenId)
              screenId: %{public}u",static_cast<uint32_t>(screenId));
         return;
     }
-
     int32_t curExternalScreenNum = powerStateMachine->GetExternalScreenNumber() + 1;
     powerStateMachine->SetExternalScreenNumber(curExternalScreenNum);
     bool isSwitchOpen = powerStateMachine->IsLidOrSwitchOpen();
@@ -3094,7 +3100,10 @@ void PowerMgrService::ExternalScreenListener::OnConnect(uint64_t screenId)
     } else if (!isSwitchOpen && !isScreenOn) {
         suspendController->PowerOffAllScreens(SuspendDeviceType::SUSPEND_DEVICE_REASON_SWITCH);
     } else {
-        if (curExternalScreenNum > 1) {
+        if (powerStateMachine->HasCoverScreen()) {
+            wakeupController->PowerOnAllScreens(WakeupDeviceType::WAKEUP_DEVICE_SCREEN_CONNECT);
+            pms->RefreshActivity(GetTickCount(), UserActivityType::USER_ACTIVITY_TYPE_CABLE, false);
+        } else if (curExternalScreenNum > 1) {
             // When the power state is ON and there are 2 external screens or more, power off closed internal screen
             POWER_HILOGI(FEATURE_SUSPEND, "[UL_POWER] Power on all screens except for the closed internal screen");
             wakeupController->PowerOnAllScreens(WakeupDeviceType::WAKEUP_DEVICE_SCREEN_CONNECT);
@@ -3148,7 +3157,13 @@ void PowerMgrService::ExternalScreenListener::OnDisconnect(uint64_t screenId)
         if (curExternalScreenNum == 0) {
             POWER_HILOGI(
                 FEATURE_SUSPEND, "[UL_POWER] Suspend device when external screen is disconnected and switch is closed");
-            suspendController->ExecSuspendMonitorByReason(SuspendDeviceType::SUSPEND_DEVICE_REASON_SWITCH);
+            if (powerStateMachine->HasCoverScreen()) {
+                auto ret = pms->SuspendDevice(GetTickCount(), SuspendDeviceType::SUSPEND_DEVICE_REASON_SWITCH, true);
+                POWER_HILOGI(COMP_SVC, "[UL_POWER] Last external screen disconnected with switch close, "
+                    "suspend device, ret=%{public}d", static_cast<int32_t>(ret));
+            } else {
+                suspendController->ExecSuspendMonitorByReason(SuspendDeviceType::SUSPEND_DEVICE_REASON_SWITCH);
+            }
         } else {
             POWER_HILOGI(FEATURE_SUSPEND,
                 "[UL_POWER] Refresh device rather than suspend device when there's still external screen");

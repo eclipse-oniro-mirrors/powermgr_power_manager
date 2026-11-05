@@ -711,7 +711,7 @@ void SuspendController::PowerOffAllScreens(SuspendDeviceType type)
 bool SuspendController::IsPowerOffInernalScreenOnlyScene(
     SuspendDeviceType reason, SuspendAction action, bool isScreenOn) const
 {
-    if (reason == SuspendDeviceType::SUSPEND_DEVICE_REASON_SWITCH && isScreenOn &&
+    if (!stateMachine_->HasCoverScreen() && reason == SuspendDeviceType::SUSPEND_DEVICE_REASON_SWITCH && isScreenOn &&
         action == SuspendAction::ACTION_NONE && stateMachine_->GetExternalScreenNumber() > 0) {
         return true;
     }
