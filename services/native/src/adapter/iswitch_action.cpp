@@ -28,6 +28,22 @@ namespace PowerMgr {
 SwitchActionRet DualScreenSwitchAction::DoWakeupInClosedState()
 {
     POWER_HILOGI(FEATURE_POWER_STATE, "[UL_POWER] %{public}s Enter", __func__);
+#ifdef POWER_MANAGER_ENABLE_EXTERNAL_SCREEN_MANAGEMENT
+    auto pms = DelayedSpSingleton<PowerMgrService>::GetInstance();
+    if (pms == nullptr) {
+        return SwitchActionRet::HANDLED;
+    }
+    auto stateMachine = pms->GetPowerStateMachine();
+    if (stateMachine == nullptr) {
+        return SwitchActionRet::HANDLED;
+    }
+    bool hasExternalScreen = stateMachine->GetExternalScreenNumber() > 0;
+    bool skipWakeup = (!stateMachine->IsOnlySecondDisplayModeSupported()) && hasExternalScreen;
+    if (skipWakeup) {
+        POWER_HILOGI(FEATURE_POWER_STATE, "[UL_POWER] Fold screen is closed with external screen, skip wakeup");
+        return SwitchActionRet::DEFAULT;
+    }
+#endif
     return SwitchActionRet::HANDLED;
 }
 
