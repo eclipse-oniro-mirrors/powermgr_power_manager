@@ -312,7 +312,7 @@ void SuspendController::UpdateSuspendSources()
     jsonStr = SettingHelper::GetSettingSuspendSources();
 #endif
     std::shared_ptr<SuspendSources> sources = SuspendSourceParser::ParseSources(jsonStr);
-    if (sources->GetParseErrorFlag()) {
+    if (sources == nullptr || sources->GetParseErrorFlag()) {
         POWER_HILOGI(FEATURE_SUSPEND, "Parse failed, call GetSuspendSourcesByConfig again");
         jsonStr = SuspendSourceParser::GetSuspendSourcesByConfig();
         sources = SuspendSourceParser::ParseSources(jsonStr);
