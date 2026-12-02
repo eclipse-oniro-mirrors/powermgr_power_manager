@@ -28,10 +28,10 @@
 - `interfaces/inner_api/native/{hibernate,shutdown,suspend,ulsr}/`：分领域的内部接口头文件，对应 S3/S4/关机/接管挂起等子流程。
 - `frameworks/napi/{power,runninglock,utils}/`：ArkTS NAPI 绑定，供 ArkTS 应用使用。
 - `frameworks/native/shutdown/`：客户端关机流程实现。
-- `services/zidl/`：IPC 接口实现（**本项目不使用 `.idl` 文件**，直接用 `*_stub.h/.cpp` + `*_proxy.h/.cpp` 手写 IPC）。
+- `services/zidl/`：主接口 `IPowerMgr` 通过 IDL（`interfaces/inner_api/IPowerMgr.idl`，idl_gen_interface）生成 proxy/stub；回调接口手写 proxy/stub。
 - `services/zidl/include/shutdown/`：关机相关回调接口（`TakeoverShutdownCallback` / `SyncShutdownCallback` / `AsyncShutdownCallback`）。
-- `services/native/include/power_mgr_service.h`：服务端核心类（2000+ 行），管理 `PowerStateMachine` 和全部业务流程。
-- `services/native/include/power_state_machine.h`：电源状态机（INACTIVE / ACTIVE / SLEEP / SHUTDOWN），修改前必须理解透状态转移规则。
+- `services/native/include/power_mgr_service.h`：服务端核心类（554 行），管理 `PowerStateMachine` 和全部业务流程。
+- `services/native/include/power_state_machine.h`：电源状态机（INACTIVE / AWAKE / SLEEP / SHUTDOWN），修改前必须理解透状态转移规则。
 - `services/native/include/power_mode_module.h` / `power_mode_policy.h` / `power_save_mode.h`：电源模式与省电策略。
 - `services/native/include/actions/`：电源动作执行（亮屏/灭屏/休眠/唤醒）。
 - `services/native/include/adapter/`：HDI 适配层（power_proxy、input、display、light 等）。
@@ -56,7 +56,7 @@
 | 关机/重启 | `services/zidl/include/shutdown/` + `frameworks/native/shutdown/` + `power_dialog/` |
 | 休眠/唤醒接管（ULSR） | `interfaces/inner_api/native/include/ulsr/` + `services/zidl/include/ulsr_callback_*.h` |
 | 电源模式 | `services/native/include/power_mode_module.h` + `power_mode_policy.h` + `services/native/profile/` |
-| 距离传感器 | `interfaces/inner_api/native/include/iproximity_controller.h` + `services/native/src/proximity_controller*.cpp` |
+| 距离传感器 | `interfaces/inner_api/native/include/iproximity_controller.h` + `services/native/src/proximity_sensor_controller/` |
 | 特性开关 | `powermgr.gni` `declare_args()` 段 + 对应 `defines` |
 | 新增/修改测试 | `test/unittest/`（单元）+ `test/systemtest/`（系统）+ `test/fuzztest/`（模糊，40+ 个）+ `test/apitest/`（接口）+ `test/autotest/`（自动化） |
 | 构建配置 | `bundle.json` + `powermgr.gni` + 子目录 `BUILD.gn` |
@@ -76,7 +76,7 @@
         ↓ IPC (SystemAbility 3301)
 服务端
   PowerMgrService (services/native, 继承 SystemAbility)
-    -> PowerStateMachine (状态机：INACTIVE / ACTIVE / SLEEP / SHUTDOWN)
+    -> PowerStateMachine (状态机：INACTIVE / AWAKE / SLEEP / SHUTDOWN)
       ├─ actions/ (亮屏/灭屏/休眠/唤醒动作)
       ├─ PowerModeModule + PowerModePolicy + PowerSaveMode (模式策略)
       ├─ RunningLock 管理 (runninglock)
@@ -96,14 +96,14 @@
 | 任务类型 | 读取 |
 |---|---|
 | 公共 API 新增/修改 | `interfaces/inner_api/native/include/*.h` + `frameworks/native/` 实现 + `frameworks/napi/` ArkTS 绑定 + `*.map` 版本脚本 + `interfaces/inner_api/native/include/*_ipc_interface_code.h`（IPC 码） |
-| IPC 接口变更 | `services/zidl/include/*.h` + `services/zidl/src/*.cpp` + 对应回调头文件（**本项目不使用 `.idl`，直接手写 proxy/stub**） |
+| IPC 接口变更 | `interfaces/inner_api/IPowerMgr.idl`（主接口，idl_gen_interface 生成 proxy/stub）+ `services/zidl/include/*.h` + `services/zidl/src/*.cpp`（回调接口，手写 proxy/stub） |
 | 状态机变更 | `services/native/include/power_state_machine.h` + `services/native/src/power_state_machine.cpp` + `interfaces/inner_api/native/include/power_state_machine_info.h` |
 | 运行锁变更 | `interfaces/inner_api/native/include/running_lock.h` + `running_lock_info.h` + `interfaces/inner_api/native/include/irunning_lock_changed_callback.h` + `services/native/src/running_lock_*` |
 | 关机/重启流程 | `frameworks/native/shutdown/` + `services/zidl/include/shutdown/` + `power_dialog/` + `etc/init/` 启动脚本 |
 | 休眠接管（S4 / takeover_suspend） | `interfaces/inner_api/native/include/{hibernate,suspend}/` + `services/zidl/include/sync_{sleep,hibernate}_callback_*.h` + `services/zidl/include/takeover_suspend_callback_*.h` |
 | ULSR 插件 | `interfaces/inner_api/native/include/ulsr/` + `services/zidl/include/ulsr_callback_*.h` + `powermgr.gni` 中 `power_manager_feature_enable_ulsr_plugin` |
 | 电源模式 | `services/native/include/power_mode_module.h` + `power_mode_policy.h` + `power_save_mode.h` + `services/native/profile/`（默认模式配置） |
-| 距离传感器逻辑 | `interfaces/inner_api/native/include/iproximity_controller.h` + `services/native/src/proximity_controller*.cpp` + `powermgr.gni` 中 `power_manager_feature_proximity_controller_override` |
+| 距离传感器逻辑 | `interfaces/inner_api/native/include/iproximity_controller.h` + `services/native/src/proximity_sensor_controller/` + `powermgr.gni` 中 `power_manager_feature_proximity_controller_override` |
 | 屏幕事件回调 | `interfaces/inner_api/native/include/iscreen_common_event_controller.h` + `interfaces/inner_api/native/include/iscreen_off_pre_callback.h` |
 | 双击/拾起/运动唤醒 | `powermgr.gni` 中 `power_manager_feature_{doubleclick,pickup,movement}` |
 | 关机充电模式 | `powermgr.gni` 中 `power_manager_feature_poweroff_charge` + `power_manager_feature_charging_type_setting` |
@@ -113,13 +113,25 @@
 | 新增/修改测试 | `test/unittest/` + `test/systemtest/` + `test/fuzztest/` + `test/apitest/inner_api/` + `test/autotest/testcases/` + 对应 `BUILD.gn` |
 | 构建配置 | `bundle.json`（依赖、syscap、rom/ram）+ `powermgr.gni`（特性开关）+ 各 `BUILD.gn` |
 
+### docs/knowledge 文档路由
+
+| 问题 | 先读 |
+|---|---|
+| 业务定位、核心流程与消费方 | [业务背景](docs/knowledge/business-context.md) |
+| 架构分层与构建入口 | [架构设计](docs/knowledge/architecture.md) |
+| 修改代码前的编码约束 | [编码铁律](docs/knowledge/coding-standards.md) |
+| 术语 | [术语表](docs/knowledge/glossary.md) |
+| 核心实体与生命周期 | [业务实体](docs/knowledge/powermgr-Entity.md) |
+| 核心技术机制 | [技术机制](docs/knowledge/powermgr-Technology.md) |
+| 对外API面盘点、API契约、场景用法与变更边界 | [API知识库](docs/api-knowledge/README.md) |
+
 ### Path-based routing
 
 | 修改路径 | 需了解的上下文 |
 |---|---|
 | `interfaces/inner_api/native/` | 所有 C++ 消费者的公共 API，变更需同步 `frameworks/napi/`、`frameworks/cj/`、`frameworks/ets/taihe/` 三套绑定，并检查 `*.map` 版本脚本 |
-| `services/zidl/` | IPC 接口层，**手写 proxy/stub**（不通过 `.idl` 生成），修改接口签名需同时改 `_stub`/`_proxy` 两套文件并同步 `_ipc_interface_code.h` 码值 |
-| `services/native/include/power_mgr_service.h` | 服务端核心类（2000+ 行），修改前需理解状态机/运行锁/亮灭屏/关机四大主流程 |
+| `services/zidl/` | 回调接口 IPC 层：修改接口签名需同时改 `_stub`/`_proxy` 两套文件（proxy/stub 手写，主接口 `IPowerMgr` 另经 IDL 生成）并同步 `_ipc_interface_code.h` 码值 |
+| `services/native/include/power_mgr_service.h` | 服务端核心类（554 行），修改前需理解状态机/运行锁/亮灭屏/关机四大主流程 |
 | `services/native/include/power_state_machine.h` | 状态机核心，所有状态转移入口，修改转移规则影响全系统行为 |
 | `services/native/include/power_mode_*.h` | 模式策略链，`PowerModeModule` 入口 -> `PowerModePolicy` 仲裁 -> `PowerSaveMode` 持久化 |
 | `services/native/include/actions/` | 动作执行器，亮屏/灭屏动作会调用 `display_manager` 和 HDI |
@@ -136,7 +148,7 @@
 | 术语 | 含义与风险 | 读取 |
 |---|---|---|
 | RunningLock | 运行锁，阻止系统进入休眠。修改锁生命周期/类型/代理逻辑影响所有持锁业务 | `interfaces/inner_api/native/include/running_lock.h` + `running_lock_info.h` + `services/native/src/running_lock_*` |
-| PowerState | 电源状态（INACTIVE/ACTIVE/SLEEP/SHUTDOWN），状态机转移影响全系统 | `services/native/include/power_state_machine.h` + `interfaces/inner_api/native/include/power_state_machine_info.h` |
+| PowerState | 电源状态（INACTIVE/AWAKE/SLEEP/SHUTDOWN），状态机转移影响全系统 | `services/native/include/power_state_machine.h` + `interfaces/inner_api/native/include/power_state_machine_info.h` |
 | S4 | 深度休眠（hibernate to RAM），特性开关默认关闭，启用需评估内存/磁盘兼容 | `powermgr.gni` 中 `power_manager_feature_enable_s4` + `interfaces/inner_api/native/include/hibernate/` |
 | ULSR | Ultra-Latency Suspend Resume，低时延唤醒接管插件框架 | `interfaces/inner_api/native/include/ulsr/` + `services/zidl/include/ulsr_callback_*.h` |
 | Takeover | 接管关机/挂起流程，允许上层应用拦截系统关机/挂起决策 | `services/zidl/include/{takeover_suspend_callback_*,shutdown/takeover_shutdown_callback_*}` |
@@ -212,13 +224,13 @@
 ### 项目特定陷阱
 
 - **IPC 码值稳定性**：`*_ipc_interface_code.h` 中的码值是 ABI 契约，新增接口必须追加新码值，不能复用或调整已有码值，否则旧客户端会调用错误接口
-- **手写 proxy/stub 同步**：本项目不使用 `.idl`，修改接口签名必须同时改 stub（服务端入参解码）和 proxy（客户端出参编码），漏改一侧会导致 IPC 数据错乱
+- **回调 proxy/stub 同步**：回调接口签名变更需同时改 stub（服务端入参解码）与 proxy（客户端出参编码）两侧，proxy/stub 手写（主接口经 IDL 生成），漏改一侧会导致 IPC 数据错乱
 - **特性开关的 `defines` 双写**：`powermgr.gni` 中开关既要改 `declare_args()` 默认值，也要在对应 `if` 块更新 `defines`，漏掉一处会导致特性开关失效
 - **`powermgr` 多 SA 共进程**：SA 3301/3302/3303/3308 在同一 `powermgr` 进程，一个 SA 崩溃会拖死全部，新增线程/锁需评估跨 SA 影响
 - **关机流程的弹窗时序**：`power_dialog` 是独立 ArkTS 应用，关机决策必须等弹窗应用回包，超时机制在 `PowerMgrService` 中实现，不能改为同步阻塞
 - **`ULSR` 插件的版本耦合**：ULSR 插件接口和宿主接口有版本绑定，新增/修改插件需同时更新版本号
 - **`TakeoverShutdown` 的死锁风险**：takeover 回调中不能再触发关机决策，否则死锁
-- **状态机转移的不可逆性**：`SHUTDOWN` 状态不可逆，进入后不能回退到 `ACTIVE`
+- **状态机转移的不可逆性**：`SHUTDOWN` 状态不可逆，进入后不能回退到 `AWAKE`
 - **`FFRT` 任务的生命周期**：`utils/ffrt/` 中的任务必须显式 wait 或 detach，泄漏会阻塞状态机
 
 ## 4. 验证闭环
