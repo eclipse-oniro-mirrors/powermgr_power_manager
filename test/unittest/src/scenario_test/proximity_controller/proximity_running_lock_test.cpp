@@ -76,6 +76,10 @@ void ProximityRunningLockTest::SetUpTestCase()
     g_pmsTest->OnStart();
     g_pmsTest->SuspendControllerInit();
     g_pmsTest->WakeupControllerInit();
+    auto pmsStateMachine = g_pmsTest->GetPowerStateMachine();
+    if (pmsStateMachine != nullptr) {
+        pmsStateMachine->SetSleepTime(-1); // block TIMER_ID_SLEEP arming, never write kernel mem
+    }
 }
 
 void ProximityRunningLockTest::TearDownTestCase()
@@ -149,6 +153,7 @@ HWTEST_F(ProximityRunningLockTest, ProximityRunningLockTest002, TestSize.Level1)
     auto stateMachine = g_pmsTest->GetPowerStateMachine();
     ::testing::NiceMock<MockStateAction>* stateActionMock = new ::testing::NiceMock<MockStateAction>;
     stateMachine->EnableMock(stateActionMock);
+    stateMachine->SetSleepTime(-1); // EnableMock resets sleepTime, re-block sleep timer arming
     // restrict the order and let GetDisplayState return DISPLAY_ON before setting-off
     ::testing::InSequence seq;
     EXPECT_CALL(*stateActionMock, GetDisplayState())

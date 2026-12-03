@@ -17,10 +17,29 @@
 #define POWER_SUSPEND_TEST_H
 
 #include <gtest/gtest.h>
+#include <string>
+#include "power_log.h"
+#include "syspara/parameters.h"
 namespace OHOS {
 namespace PowerMgr {
 class PowerSuspendTest : public testing::Test {
 public:
+    static bool IsEmulatorDevice()
+    {
+        // x86_64_virt qemu emulator: kernel suspend never resumes, any suspend
+        // freezes the VM permanently and kills hdc for all following suites.
+        std::string abilist = system::GetParameter("const.product.cpu.abilist", "");
+        return abilist.find("x86_64") != std::string::npos;
+    }
+
+    void SetUp() override
+    {
+        std::string abilist = system::GetParameter("const.product.cpu.abilist", "");
+        POWER_HILOGI(LABEL_TEST, "PowerSuspendTest abilist: %{public}s", abilist.c_str());
+        if (IsEmulatorDevice()) {
+            GTEST_SKIP() << "x86_64 emulator cannot resume from kernel suspend, skip suspend scenario cases";
+        }
+    }
 };
 } // namespace PowerMgr
 } // namespace OHOS
