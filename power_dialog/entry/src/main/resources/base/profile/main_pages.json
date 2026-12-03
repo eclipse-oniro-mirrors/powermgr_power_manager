@@ -4,7 +4,6 @@
     "pages/thermalHighDialog",
     "pages/thermalLowDialog",
     "pages/inputDialog",
-    "pages/reverseChargeDialog",
     "pages/capsuleIcon",
     "pages/pluginWindow"
   ]
