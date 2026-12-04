@@ -1944,6 +1944,9 @@ bool PowerMgrService::IsRunningLockTypeSupported(RunningLockType type)
 bool PowerMgrService::UpdateWorkSource(const sptr<IRemoteObject>& remoteObj,
     const std::vector<int32_t>& workSources)
 {
+    if (!Permission::IsSystem()) {
+        return false;
+    }
     if (!Permission::IsPermissionGranted("ohos.permission.RUNNING_LOCK")) {
         return false;
     }
@@ -3712,7 +3715,7 @@ void PowerMgrService::DoDelaySuspendDevice(SuspendDeviceType type)
 PowerErrors PowerMgrService::DelaySuspendDevice(SuspendDeviceType type, int64_t delayMs)
 {
     pid_t pid = IPCSkeleton::GetCallingPid();
-    auto uid = IPCSkeleton::GetCallingUid();
+    auto uid = IPCSkeleton::GetCallingAppUid();
     // Never take screenMutex_ here: the blocked branch below locks it and it is non-recursive.
     if (!Permission::IsSystem()) {
         POWER_HILOGW(FEATURE_SUSPEND, "DelaySuspendDevice failed, System permission intercept");

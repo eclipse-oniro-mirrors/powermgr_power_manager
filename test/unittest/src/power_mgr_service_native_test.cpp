@@ -1752,4 +1752,25 @@ HWTEST_F(PowerMgrServiceNativeTest, PowerMgrServiceNative046, TestSize.Level2)
     POWER_HILOGI(LABEL_TEST, "PowerMgrServiceNative046 end!");
 }
 
+/**
+ * @tc.name: PowerMgrServiceNative047
+ * @tc.desc: Test UpdateWorkSource permission and system permission
+ * @tc.type: FUNC
+ */
+HWTEST_F(PowerMgrServiceNativeTest, PowerMgrServiceNative047, TestSize.Level2)
+{
+    POWER_HILOGI(LABEL_TEST, "PowerMgrServiceNative047 start!");
+    auto pmsTest = DelayedSpSingleton<PowerMgrService>::GetInstance();
+
+    g_isSystem = false;
+    EXPECT_FALSE(pmsTest->UpdateWorkSource(nullptr, {}));
+
+    g_isSystem = true;
+    g_isPermissionGranted = false;
+    EXPECT_FALSE(pmsTest->UpdateWorkSource(nullptr, {}));
+
+    g_isPermissionGranted = true;
+    EXPECT_TRUE(pmsTest->UpdateWorkSource(nullptr, {}));
+    POWER_HILOGI(LABEL_TEST, "PowerMgrServiceNative047 end!");
+}
 } // namespace
