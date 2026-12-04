@@ -85,6 +85,10 @@ void PowerKeyOptionTest::SetUpTestCase(void)
 {
     g_service = DelayedSpSingleton<PowerMgrService>::GetInstance();
     g_service->OnStart();
+    auto pmsStateMachine = g_service->GetPowerStateMachine();
+    if (pmsStateMachine != nullptr) {
+        pmsStateMachine->SetSleepTime(-1); // block TIMER_ID_SLEEP arming, never write kernel mem
+    }
 }
 
 void PowerKeyOptionTest::TearDownTestCase(void)
@@ -99,6 +103,7 @@ void PowerKeyOptionTest::MockDisplayAction()
     ASSERT_TRUE(stateMachine != nullptr) << "MockDisplayAction failed to get PowerStateMachine";
     ::testing::NiceMock<MockStateAction>* stateActionMock = new ::testing::NiceMock<MockStateAction>;
     stateMachine->EnableMock(stateActionMock);
+    stateMachine->SetSleepTime(-1); // EnableMock resets sleepTime, re-block sleep timer arming
     EXPECT_CALL(*stateActionMock, SetDisplayState(::testing::_, ::testing::_))
         .WillRepeatedly([](DisplayState state, StateChangeReason reason) {
             POWER_HILOGI(LABEL_TEST,
