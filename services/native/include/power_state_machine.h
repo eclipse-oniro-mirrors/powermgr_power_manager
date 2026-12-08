@@ -108,6 +108,11 @@ public:
     static constexpr int32_t DEFAULT_AC_DISPLAY_OFF_TIME_MS = 600000;
     static constexpr int32_t DEFAULT_DC_DISPLAY_OFF_TIME_MS = 300000
     static constexpr int32_t DEFAULT_DISPLAY_OFF_TIME_MS = DEFAULT_DC_DISPLAY_OFF_TIME_MS;
+    bool isDualModeWithTabletPrimary()
+    {
+        return system::GetBoolParameter("const.window.support_window_pcmode_switch", false) &&
+               system::GetIntParameter("const.sceneboard.mainmode", -1) == 0;
+    }
 #else
     static constexpr int32_t DEFAULT_DISPLAY_OFF_TIME_MS = 30000;
 #endif

@@ -813,22 +813,36 @@ int64_t SuspendController::GetSettingPowerSleepTime(int64_t defaultTime)
 int64_t SuspendController::CalculateAutoSleepResult(SuspendDeviceType reason)
 {
     int64_t displayOffTime = 0;
-    int64_t powerSleepTime = 0;
     auto pms = DelayedSpSingleton<PowerMgrService>::GetInstance();
     if (pms != nullptr) {
         displayOffTime = pms->GetSettingDisplayOffTime(POWER_SLEEP_DEFAULT_TIME);
     }
-    powerSleepTime = GetSettingPowerSleepTime(POWER_SLEEP_DEFAULT_TIME);
-    POWER_HILOGI(FEATURE_SUSPEND, "%{public}s: displayOffTime(%{public}ld), powerSleepTime(%{public}ld)",
-        __func__, displayOffTime, powerSleepTime);
+    const int64_t powerSleepTime = GetSettingPowerSleepTime(POWER_SLEEP_DEFAULT_TIME);
+    const bool isUserTriggered = reason == SuspendDeviceType::SUSPEND_DEVICE_REASON_POWER_KEY ||
+                                 reason == SuspendDeviceType::SUSPEND_DEVICE_REASON_SWITCH ||
+                                 reason == SuspendDeviceType::SUSPEND_DEVICE_REASON_LID;
+    const bool isDualModeWithTabletPrimary =
+        stateMachine_ != nullptr && stateMachine_->isDualModeWithTabletPrimary();
+    POWER_HILOGI(FEATURE_SUSPEND, "%{public}s: displayOffTime(%{public}ld), powerSleepTime(%{public}ld), "
+        "isUserTriggered(%{public}d), isDualModeWithTabletPrimary(%{public}d)", __func__, displayOffTime,
+        powerSleepTime, isUserTriggered, isDualModeWithTabletPrimary);
+
+    // In dual mode with tablet as primary, user-triggered suspend always takes effect immediately,
+    // even when the configured sleep timeout is "never".
+    if (isUserTriggered && isDualModeWithTabletPrimary) {
+        POWER_HILOGI(FEATURE_SUSPEND, "%{public}s: dual mode with tablet primary user triggered sleep, "
+            "reason(%{public}d)",
+            __func__, reason);
+        return POWER_SLEEP_NOW;
+    }
     if (powerSleepTime == POWER_SLEEP_NEVER) {
+        POWER_HILOGI(FEATURE_SUSPEND, "%{public}s: powerSleepTime is never, reason(%{public}d)",
+            __func__, reason);
         return POWER_SLEEP_NEVER;
     }
-    if (reason == SuspendDeviceType::SUSPEND_DEVICE_REASON_POWER_KEY ||
-        reason == SuspendDeviceType::SUSPEND_DEVICE_REASON_SWITCH ||
-        reason == SuspendDeviceType::SUSPEND_DEVICE_REASON_LID) {
-        POWER_HILOGI(FEATURE_SUSPEND, "%{public}s: powerSleepTime without displayOffTime reason(%{public}d)",
-            __func__, reason);
+    if (isUserTriggered) {
+        POWER_HILOGI(FEATURE_SUSPEND, "%{public}s: user triggered sleep, reason(%{public}d), "
+            "powerSleepTime(%{public}ld)", __func__, reason, powerSleepTime);
         return powerSleepTime;
     }
     if (powerSleepTime <= displayOffTime) {
