@@ -311,7 +311,7 @@ void ShutdownController::AddCallback(const sptr<IParallelShutdownCallback>& call
     parallelShutdownCallbackHolder_->AddCallback(callback->AsObject(), ShutdownPriority::DEFAULT);
     POWER_HILOGI(FEATURE_SHUTDOWN,
         "parallel shutdown callback added, pid=%{public}d, uid=%{public}d",
-        IPCSkeleton::GetCallingPid(), IPCSkeleton::GetCallingUid());
+        IPCSkeleton::GetCallingPid(), IPCSkeleton::GetCallingAppUid());
 }
 
 void ShutdownController::RemoveCallback(const sptr<IParallelShutdownCallback>& callback)
@@ -320,7 +320,7 @@ void ShutdownController::RemoveCallback(const sptr<IParallelShutdownCallback>& c
     RETURN_IF(callback->AsObject() == nullptr);
     parallelShutdownCallbackHolder_->RemoveCallback(callback->AsObject());
     POWER_HILOGI(FEATURE_SHUTDOWN, "parallel shutdown callback removed, pid=%{public}d, uid=%{public}d",
-        IPCSkeleton::GetCallingPid(), IPCSkeleton::GetCallingUid());
+        IPCSkeleton::GetCallingPid(), IPCSkeleton::GetCallingAppUid());
 }
 
 void ShutdownController::VoteCallback(uint64_t identity)
