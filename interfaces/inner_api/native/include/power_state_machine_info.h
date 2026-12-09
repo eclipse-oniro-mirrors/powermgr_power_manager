@@ -50,6 +50,10 @@ constexpr int64_t MIN_TIME_MS_BETWEEN_MULTIMODEACTIVITIES = 100; // 100ms
 // the reason for shut down device fast
 constexpr const char* const SHUTDOWN_FAST_REASON = "STR";
 
+// SYNC_SLEEP_CALLBACK reason values for INTERFACE_CONSUMING_TIMEOUT
+constexpr uint32_t SYNC_CALLBACK_REASON_SLEEP = 0;
+constexpr uint32_t SYNC_CALLBACK_REASON_WAKEUP = 1;
+
 /**
  * PowerState of Device.
  */

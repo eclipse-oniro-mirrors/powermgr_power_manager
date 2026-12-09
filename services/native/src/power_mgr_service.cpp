@@ -1963,7 +1963,7 @@ bool PowerMgrService::UpdateWorkSource(const sptr<IRemoteObject>& remoteObj,
 PowerErrors PowerMgrService::Lock(const sptr<IRemoteObject>& remoteObj, int32_t timeOutMs)
 {
 #ifdef HAS_HIVIEWDFX_HISYSEVENT_PART
-    constexpr int32_t RUNNINGLOCK_TIMEOUT_MS = 50;
+    constexpr int32_t RUNNINGLOCK_TIMEOUT_MS = 200;
     int32_t beginTimeMs = GetTickCount();
     pid_t pid = IPCSkeleton::GetCallingPid();
     auto uid = IPCSkeleton::GetCallingAppUid();
@@ -1987,9 +1987,9 @@ PowerErrors PowerMgrService::Lock(const sptr<IRemoteObject>& remoteObj, int32_t 
     if (endTimeMs - beginTimeMs > RUNNINGLOCK_TIMEOUT_MS) {
         POWER_HILOGI(FEATURE_RUNNING_LOCK, "Lock interface timeout=%{public}d", (endTimeMs - beginTimeMs));
         HiSysEventWrite(HiviewDFX::HiSysEvent::Domain::POWER, "INTERFACE_CONSUMING_TIMEOUT",
-            HiviewDFX::HiSysEvent::EventType::BEHAVIOR, "P", pid, "U", uid, "T",
-            static_cast<int32_t>(InterfaceTimeoutType::INTERFACE_TIMEOUT_TYPE_RUNNINGLOCK_LOCK), "R", "",
-            "TI", (endTimeMs - beginTimeMs));
+            HiviewDFX::HiSysEvent::EventType::BEHAVIOR, "PID", pid, "UID", uid, "TYPE",
+            static_cast<int32_t>(InterfaceTimeoutType::INTERFACE_TIMEOUT_TYPE_RUNNINGLOCK_LOCK), "REASON", "",
+            "TIME", (endTimeMs - beginTimeMs));
     }
 #endif
     return PowerErrors::ERR_OK;
@@ -1998,7 +1998,7 @@ PowerErrors PowerMgrService::Lock(const sptr<IRemoteObject>& remoteObj, int32_t 
 PowerErrors PowerMgrService::UnLock(const sptr<IRemoteObject>& remoteObj, const std::string& name)
 {
 #ifdef HAS_HIVIEWDFX_HISYSEVENT_PART
-    constexpr int32_t RUNNINGLOCK_TIMEOUT_MS = 50;
+    constexpr int32_t RUNNINGLOCK_TIMEOUT_MS = 200;
     int32_t beginTimeMs = GetTickCount();
     pid_t pid = IPCSkeleton::GetCallingPid();
     auto uid = IPCSkeleton::GetCallingAppUid();
@@ -2014,9 +2014,9 @@ PowerErrors PowerMgrService::UnLock(const sptr<IRemoteObject>& remoteObj, const 
     if (endTimeMs - beginTimeMs > RUNNINGLOCK_TIMEOUT_MS) {
         POWER_HILOGI(FEATURE_RUNNING_LOCK, "UnLock interface timeout=%{public}d", (endTimeMs - beginTimeMs));
         HiSysEventWrite(HiviewDFX::HiSysEvent::Domain::POWER, "INTERFACE_CONSUMING_TIMEOUT",
-            HiviewDFX::HiSysEvent::EventType::BEHAVIOR, "P", pid, "U", uid, "T",
-            static_cast<int32_t>(InterfaceTimeoutType::INTERFACE_TIMEOUT_TYPE_RUNNINGLOCK_UNLOCK), "R", "",
-            "TI", (endTimeMs - beginTimeMs));
+            HiviewDFX::HiSysEvent::EventType::BEHAVIOR, "PID", pid, "UID", uid, "TYPE",
+            static_cast<int32_t>(InterfaceTimeoutType::INTERFACE_TIMEOUT_TYPE_RUNNINGLOCK_UNLOCK), "REASON", "",
+            "TIME", (endTimeMs - beginTimeMs));
     }
 #endif
     return PowerErrors::ERR_OK;
