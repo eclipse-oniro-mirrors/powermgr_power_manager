@@ -57,6 +57,11 @@ taihe_shared_library("power_manager_runninglock_taihe_native") {
     "ipc:ipc_core",
   ]
 
+  defines = []
+  if (is_emulator) {
+    defines += [ "IS_EMULATOR" ]
+  }
+
   version_script = "libpower_manager_runninglock_taihe_native.map"
 
   subsystem_name = "powermgr"

@@ -40,6 +40,12 @@ public:
     void Hold(int32_t timeout)
     {
         POWER_HILOGD(FEATURE_RUNNING_LOCK, "ets Hold interface");
+#ifdef IS_EMULATOR
+        POWER_HILOGE(FEATURE_RUNNING_LOCK, "hold is not supported on emulator");
+        taihe::set_business_error(static_cast<int32_t>(PowerErrors::ERR_EMULATOR_NOT_SUPPORTED),
+            GetErrorMessage(PowerErrors::ERR_EMULATOR_NOT_SUPPORTED));
+        return;
+#endif
         if (runningLock_ == nullptr) {
             POWER_HILOGE(FEATURE_RUNNING_LOCK, "runningLock_ is nullptr");
             return;
@@ -65,6 +71,12 @@ public:
     void Unhold()
     {
         POWER_HILOGD(FEATURE_RUNNING_LOCK, "ets Unhold interface");
+#ifdef IS_EMULATOR
+        POWER_HILOGE(FEATURE_RUNNING_LOCK, "unhold is not supported on emulator");
+        taihe::set_business_error(static_cast<int32_t>(PowerErrors::ERR_EMULATOR_NOT_SUPPORTED),
+            GetErrorMessage(PowerErrors::ERR_EMULATOR_NOT_SUPPORTED));
+        return;
+#endif
         if (runningLock_ == nullptr) {
             POWER_HILOGE(FEATURE_RUNNING_LOCK, "runningLock_ is nullptr");
             return;
