@@ -167,4 +167,308 @@ HWTEST_F(RunningLockTaiheNativeTest, RunningLockTaiheNativeTest_003, TestSize.Le
     EXPECT_FALSE(IsSupported(type));
     POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_003 end");
 }
+
+/**
+ * @tc.name: RunningLockTaiheNativeTest_001
+ * @tc.desc: test running lock taihe native
+ * @tc.type: FUNC
+ * @tc.require: issue#ICAK9Z
+ */
+HWTEST_F(RunningLockTaiheNativeTest, RunningLockTaiheNativeTest_001, TestSize.Level1)
+{
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_001 start");
+    const string_view name = "RunningLockTaiheNativeTest_001";
+    const ohos::runningLock::RunningLockType type(
+        ohos::runningLock::RunningLockType::key_t::PROXIMITY_SCREEN_CONTROL);
+    ohos::runningLock::RunningLock lock = CreateSync(name, type);
+    EXPECT_FALSE(lock.is_error());
+    lock->Hold(TIMEOUT);
+    bool isHolding = lock->IsHolding();
+    EXPECT_FALSE(isHolding);
+    lock->Unhold();
+
+    g_error = PowerErrors::ERR_FAILURE;
+    CreateSync(name, type);
+
+    g_error = PowerErrors::ERR_PERMISSION_DENIED;
+    CreateSync(name, type);
+    EXPECT_TRUE(g_pass);
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_001 end");
+}
+
+/**
+ * @tc.name: RunningLockTaiheNativeTest_002
+ * @tc.desc: test running lock taihe native
+ * @tc.type: FUNC
+ * @tc.require: issue#ICAK9Z
+ */
+HWTEST_F(RunningLockTaiheNativeTest, RunningLockTaiheNativeTest_002, TestSize.Level1)
+{
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_002 start");
+    const string_view name = "RunningLockTaiheNativeTest_002";
+    const ohos::runningLock::RunningLockType type(
+        ohos::runningLock::RunningLockType::key_t::PROXIMITY_SCREEN_CONTROL);
+    g_runningLock = std::make_shared<OHOS::PowerMgr::RunningLock>(
+        nullptr, std::string(name), OHOS::PowerMgr::RunningLockType::RUNNINGLOCK_PROXIMITY_SCREEN_CONTROL);
+    ohos::runningLock::RunningLock lock = CreateSync(name, type);
+    EXPECT_FALSE(lock.is_error());
+    lock->Hold(TIMEOUT);
+    bool isHolding = lock->IsHolding();
+    EXPECT_TRUE(isHolding);
+    lock->Unhold();
+
+    g_lockReturn = E_PERMISSION_DENIED;
+    lock->Hold(TIMEOUT);
+    isHolding = lock->IsHolding();
+    EXPECT_FALSE(isHolding);
+    lock->Unhold();
+    EXPECT_TRUE(g_pass);
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_002 end");
+}
+
+/**
+ * @tc.name: RunningLockTaiheNativeTest_003
+ * @tc.desc: test running lock taihe native
+ * @tc.type: FUNC
+ * @tc.require: issue#ICAK9Z
+ */
+HWTEST_F(RunningLockTaiheNativeTest, RunningLockTaiheNativeTest_003, TestSize.Level1)
+{
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_003 start");
+    ohos::runningLock::RunningLockType type(ohos::runningLock::RunningLockType::key_t::PROXIMITY_SCREEN_CONTROL);
+    EXPECT_TRUE(IsSupported(type));
+    type = ohos::runningLock::RunningLockType::key_t::BACKGROUND;
+    EXPECT_TRUE(IsSupported(type));
+    type = ohos::runningLock::RunningLockType::from_value(100);
+    EXPECT_FALSE(IsSupported(type));
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_003 end");
+}
+
+/**
+ * @tc.name: RunningLockTaiheNativeTest_001
+ * @tc.desc: test running lock taihe native
+ * @tc.type: FUNC
+ * @tc.require: issue#ICAK9Z
+ */
+HWTEST_F(RunningLockTaiheNativeTest, RunningLockTaiheNativeTest_001, TestSize.Level1)
+{
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_001 start");
+    const string_view name = "RunningLockTaiheNativeTest_001";
+    const ohos::runningLock::RunningLockType type(
+        ohos::runningLock::RunningLockType::key_t::PROXIMITY_SCREEN_CONTROL);
+    ohos::runningLock::RunningLock lock = CreateSync(name, type);
+    EXPECT_FALSE(lock.is_error());
+    lock->Hold(TIMEOUT);
+    bool isHolding = lock->IsHolding();
+    EXPECT_FALSE(isHolding);
+    lock->Unhold();
+
+    g_error = PowerErrors::ERR_FAILURE;
+    CreateSync(name, type);
+
+    g_error = PowerErrors::ERR_PERMISSION_DENIED;
+    CreateSync(name, type);
+    EXPECT_TRUE(g_pass);
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_001 end");
+}
+
+/**
+ * @tc.name: RunningLockTaiheNativeTest_002
+ * @tc.desc: test running lock taihe native
+ * @tc.type: FUNC
+ * @tc.require: issue#ICAK9Z
+ */
+HWTEST_F(RunningLockTaiheNativeTest, RunningLockTaiheNativeTest_002, TestSize.Level1)
+{
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_002 start");
+    const string_view name = "RunningLockTaiheNativeTest_002";
+    const ohos::runningLock::RunningLockType type(
+        ohos::runningLock::RunningLockType::key_t::PROXIMITY_SCREEN_CONTROL);
+    g_runningLock = std::make_shared<OHOS::PowerMgr::RunningLock>(
+        nullptr, std::string(name), OHOS::PowerMgr::RunningLockType::RUNNINGLOCK_PROXIMITY_SCREEN_CONTROL);
+    ohos::runningLock::RunningLock lock = CreateSync(name, type);
+    EXPECT_FALSE(lock.is_error());
+    lock->Hold(TIMEOUT);
+    bool isHolding = lock->IsHolding();
+    EXPECT_TRUE(isHolding);
+    lock->Unhold();
+
+    g_lockReturn = E_PERMISSION_DENIED;
+    lock->Hold(TIMEOUT);
+    isHolding = lock->IsHolding();
+    EXPECT_FALSE(isHolding);
+    lock->Unhold();
+    EXPECT_TRUE(g_pass);
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_002 end");
+}
+
+/**
+ * @tc.name: RunningLockTaiheNativeTest_003
+ * @tc.desc: test running lock taihe native
+ * @tc.type: FUNC
+ * @tc.require: issue#ICAK9Z
+ */
+HWTEST_F(RunningLockTaiheNativeTest, RunningLockTaiheNativeTest_003, TestSize.Level1)
+{
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_003 start");
+    ohos::runningLock::RunningLockType type(ohos::runningLock::RunningLockType::key_t::PROXIMITY_SCREEN_CONTROL);
+    EXPECT_TRUE(IsSupported(type));
+    type = ohos::runningLock::RunningLockType::key_t::BACKGROUND;
+    EXPECT_TRUE(IsSupported(type));
+    type = ohos::runningLock::RunningLockType::from_value(100);
+    EXPECT_FALSE(IsSupported(type));
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_003 end");
+}
+
+/**
+ * @tc.name: RunningLockTaiheNativeTest_001
+ * @tc.desc: test running lock taihe native
+ * @tc.type: FUNC
+ * @tc.require: issue#ICAK9Z
+ */
+HWTEST_F(RunningLockTaiheNativeTest, RunningLockTaiheNativeTest_001, TestSize.Level1)
+{
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_001 start");
+    const string_view name = "RunningLockTaiheNativeTest_001";
+    const ohos::runningLock::RunningLockType type(
+        ohos::runningLock::RunningLockType::key_t::PROXIMITY_SCREEN_CONTROL);
+    ohos::runningLock::RunningLock lock = CreateSync(name, type);
+    EXPECT_FALSE(lock.is_error());
+    lock->Hold(TIMEOUT);
+    bool isHolding = lock->IsHolding();
+    EXPECT_FALSE(isHolding);
+    lock->Unhold();
+
+    g_error = PowerErrors::ERR_FAILURE;
+    CreateSync(name, type);
+
+    g_error = PowerErrors::ERR_PERMISSION_DENIED;
+    CreateSync(name, type);
+    EXPECT_TRUE(g_pass);
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_001 end");
+}
+
+/**
+ * @tc.name: RunningLockTaiheNativeTest_002
+ * @tc.desc: test running lock taihe native
+ * @tc.type: FUNC
+ * @tc.require: issue#ICAK9Z
+ */
+HWTEST_F(RunningLockTaiheNativeTest, RunningLockTaiheNativeTest_002, TestSize.Level1)
+{
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_002 start");
+    const string_view name = "RunningLockTaiheNativeTest_002";
+    const ohos::runningLock::RunningLockType type(
+        ohos::runningLock::RunningLockType::key_t::PROXIMITY_SCREEN_CONTROL);
+    g_runningLock = std::make_shared<OHOS::PowerMgr::RunningLock>(
+        nullptr, std::string(name), OHOS::PowerMgr::RunningLockType::RUNNINGLOCK_PROXIMITY_SCREEN_CONTROL);
+    ohos::runningLock::RunningLock lock = CreateSync(name, type);
+    EXPECT_FALSE(lock.is_error());
+    lock->Hold(TIMEOUT);
+    bool isHolding = lock->IsHolding();
+    EXPECT_TRUE(isHolding);
+    lock->Unhold();
+
+    g_lockReturn = E_PERMISSION_DENIED;
+    lock->Hold(TIMEOUT);
+    isHolding = lock->IsHolding();
+    EXPECT_FALSE(isHolding);
+    lock->Unhold();
+    EXPECT_TRUE(g_pass);
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_002 end");
+}
+
+/**
+ * @tc.name: RunningLockTaiheNativeTest_003
+ * @tc.desc: test running lock taihe native
+ * @tc.type: FUNC
+ * @tc.require: issue#ICAK9Z
+ */
+HWTEST_F(RunningLockTaiheNativeTest, RunningLockTaiheNativeTest_003, TestSize.Level1)
+{
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_003 start");
+    ohos::runningLock::RunningLockType type(ohos::runningLock::RunningLockType::key_t::PROXIMITY_SCREEN_CONTROL);
+    EXPECT_TRUE(IsSupported(type));
+    type = ohos::runningLock::RunningLockType::key_t::BACKGROUND;
+    EXPECT_TRUE(IsSupported(type));
+    type = ohos::runningLock::RunningLockType::from_value(100);
+    EXPECT_FALSE(IsSupported(type));
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_003 end");
+}
+
+/**
+ * @tc.name: RunningLockTaiheNativeTest_001
+ * @tc.desc: test running lock taihe native
+ * @tc.type: FUNC
+ * @tc.require: issue#ICAK9Z
+ */
+HWTEST_F(RunningLockTaiheNativeTest, RunningLockTaiheNativeTest_001, TestSize.Level1)
+{
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_001 start");
+    const string_view name = "RunningLockTaiheNativeTest_001";
+    const ohos::runningLock::RunningLockType type(
+        ohos::runningLock::RunningLockType::key_t::PROXIMITY_SCREEN_CONTROL);
+    ohos::runningLock::RunningLock lock = CreateSync(name, type);
+    EXPECT_FALSE(lock.is_error());
+    lock->Hold(TIMEOUT);
+    bool isHolding = lock->IsHolding();
+    EXPECT_FALSE(isHolding);
+    lock->Unhold();
+
+    g_error = PowerErrors::ERR_FAILURE;
+    CreateSync(name, type);
+
+    g_error = PowerErrors::ERR_PERMISSION_DENIED;
+    CreateSync(name, type);
+    EXPECT_TRUE(g_pass);
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_001 end");
+}
+
+/**
+ * @tc.name: RunningLockTaiheNativeTest_002
+ * @tc.desc: test running lock taihe native
+ * @tc.type: FUNC
+ * @tc.require: issue#ICAK9Z
+ */
+HWTEST_F(RunningLockTaiheNativeTest, RunningLockTaiheNativeTest_002, TestSize.Level1)
+{
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_002 start");
+    const string_view name = "RunningLockTaiheNativeTest_002";
+    const ohos::runningLock::RunningLockType type(
+        ohos::runningLock::RunningLockType::key_t::PROXIMITY_SCREEN_CONTROL);
+    g_runningLock = std::make_shared<OHOS::PowerMgr::RunningLock>(
+        nullptr, std::string(name), OHOS::PowerMgr::RunningLockType::RUNNINGLOCK_PROXIMITY_SCREEN_CONTROL);
+    ohos::runningLock::RunningLock lock = CreateSync(name, type);
+    EXPECT_FALSE(lock.is_error());
+    lock->Hold(TIMEOUT);
+    bool isHolding = lock->IsHolding();
+    EXPECT_TRUE(isHolding);
+    lock->Unhold();
+
+    g_lockReturn = E_PERMISSION_DENIED;
+    lock->Hold(TIMEOUT);
+    isHolding = lock->IsHolding();
+    EXPECT_FALSE(isHolding);
+    lock->Unhold();
+    EXPECT_TRUE(g_pass);
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_002 end");
+}
+
+/**
+ * @tc.name: RunningLockTaiheNativeTest_003
+ * @tc.desc: test running lock taihe native
+ * @tc.type: FUNC
+ * @tc.require: issue#ICAK9Z
+ */
+HWTEST_F(RunningLockTaiheNativeTest, RunningLockTaiheNativeTest_003, TestSize.Level1)
+{
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_003 start");
+    ohos::runningLock::RunningLockType type(ohos::runningLock::RunningLockType::key_t::PROXIMITY_SCREEN_CONTROL);
+    EXPECT_TRUE(IsSupported(type));
+    type = ohos::runningLock::RunningLockType::key_t::BACKGROUND;
+    EXPECT_TRUE(IsSupported(type));
+    type = ohos::runningLock::RunningLockType::from_value(100);
+    EXPECT_FALSE(IsSupported(type));
+    POWER_HILOGI(LABEL_TEST, "RunningLockTaiheNativeTest_003 end");
+}
 } // namespace
