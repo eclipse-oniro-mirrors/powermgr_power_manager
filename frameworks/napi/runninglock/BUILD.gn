@@ -55,7 +55,7 @@ ohos_shared_library("runninglock") {
 
   defines = []
   if (is_emulator) {
-    defines += ["IS_EMULATOR"]
+    defines += [ "IS_EMULATOR" ]
   }
   if (enable_support_api_metrics) {
     external_deps += [ "api_metrics:histogrammanager" ]
