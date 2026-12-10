@@ -42,6 +42,8 @@ enum class PowerErrors : int32_t {
     ERR_SCREEN_OFF_BLOCKED = 4900701,
     /** Capability not supported */
     ERR_CAPABILITY_NOT_SUPPORTED = 801,
+    /** The operation is not supported on emulator */
+    ERR_EMULATOR_NOT_SUPPORTED = 804,
 };
 
 inline std::string GetErrorMessage(PowerErrors code)
@@ -60,6 +62,7 @@ inline std::string GetErrorMessage(PowerErrors code)
         {PowerErrors::ERR_WRITE_OPERATION_FAILED,    "Write operation failed."},
         {PowerErrors::ERR_SCREEN_OFF_BLOCKED,        "Screen-off is blocked by a registered strategy."},
         {PowerErrors::ERR_CAPABILITY_NOT_SUPPORTED,  "Capability not supported."},
+        {PowerErrors::ERR_EMULATOR_NOT_SUPPORTED,    "The operation is not supported on emulator."},
     };
     auto it = errorTable.find(code);
     if (it != errorTable.end()) {

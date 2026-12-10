@@ -19,6 +19,7 @@
 #include <memory>
 #include <string>
 
+#include "napi_errors.h"
 #include "power_log.h"
 #include "power_mgr_client.h"
 #include "runninglock_entity.h"
@@ -162,6 +163,11 @@ napi_value RunningLockInterface::Lock(napi_env env, napi_callback_info info)
     napi_valuetype type = napi_undefined;
     NAPI_CALL(env, napi_typeof(env, args[0], &type));
     NAPI_ASSERT(env, type == napi_number, "Wrong argument type. number expected.");
+#ifdef IS_EMULATOR
+    POWER_HILOGE(FEATURE_RUNNING_LOCK, "lock is not supported on emulator");
+    NapiErrors error;
+    return error.ThrowError(env, PowerErrors::ERR_EMULATOR_NOT_SUPPORTED);
+#endif
 
     int32_t timeOut;
     status = napi_get_value_int32(env, args[0], &timeOut);
@@ -225,6 +231,11 @@ napi_value RunningLockInterface::Unlock(napi_env env, napi_callback_info info)
 
     napi_status status = napi_get_cb_info(env, info, nullptr, nullptr, &thisArg, &data);
     NAPI_ASSERT(env, (status == napi_ok), "Unlock: failed to get cb info");
+#ifdef IS_EMULATOR
+    POWER_HILOGE(FEATURE_RUNNING_LOCK, "unlock is not supported on emulator");
+    NapiErrors error;
+    return error.ThrowError(env, PowerErrors::ERR_EMULATOR_NOT_SUPPORTED);
+#endif
 
     RunningLockEntity* entity = nullptr;
     status = napi_unwrap(env, thisArg, (void**)&entity);

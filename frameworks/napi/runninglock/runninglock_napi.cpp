@@ -108,6 +108,10 @@ napi_value RunningLockNapi::Hold(napi_env env, napi_callback_info info)
     if (argc != HOLD_MAX_ARGC || !NapiUtils::CheckValueType(env, argv[INDEX_0], napi_number)) {
         return error.ThrowError(env, PowerErrors::ERR_PARAM_INVALID);
     }
+#ifdef IS_EMULATOR
+    POWER_HILOGE(FEATURE_RUNNING_LOCK, "hold is not supported on emulator");
+    return error.ThrowError(env, PowerErrors::ERR_EMULATOR_NOT_SUPPORTED);
+#endif
 
     int32_t timeOut;
     if (napi_ok != napi_get_value_int32(env, argv[INDEX_0], &timeOut)) {
@@ -142,10 +146,14 @@ napi_value RunningLockNapi::UnHold(napi_env env, napi_callback_info info)
 {
     size_t argc = 0;
     napi_value thisArg = NapiUtils::GetCallbackInfo(env, info, argc, nullptr);
+    NapiErrors error;
+#ifdef IS_EMULATOR
+    POWER_HILOGE(FEATURE_RUNNING_LOCK, "unhold is not supported on emulator");
+    return error.ThrowError(env, PowerErrors::ERR_EMULATOR_NOT_SUPPORTED);
+#endif
     auto runningLock = UnwrapRunningLock(env, thisArg);
     RETURN_IF_WITH_RET(runningLock == nullptr, nullptr);
     ErrCode code = runningLock->UnLock();
-    NapiErrors error;
     if (code == E_PERMISSION_DENIED) {
         return error.ThrowError(env, PowerErrors::ERR_PERMISSION_DENIED);
     }
