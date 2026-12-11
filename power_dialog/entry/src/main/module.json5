@@ -50,6 +50,13 @@
         "type": "sysDialog/power"
       },
       {
+        "name": "ReverseSuperChargeDialogAbility",
+        "srcEntry": "./ets/UiExtensionAbility/ReverseSuperChargeDialogAbility.ts",
+        "visible": false,
+        "exported": false,
+        "type": "sysDialog/common"
+      },
+      {
         "name": "ThermalServiceExtAbility_high",
         "srcEntry": "./ets/ServiceExtAbility/ThermalHighDialogAbility.ts",
         "icon": "$media:icon",
