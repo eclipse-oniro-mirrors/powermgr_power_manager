@@ -21,6 +21,13 @@
 #ifdef HAS_DISPLAY_MANAGER
 #include "display_power_mgr_client.h"
 #endif
+#ifdef THERMAL_POWER_LINKAGE_ENABLE
+#include <chrono>
+#include "if_system_ability_manager.h"
+#include "iservice_registry.h"
+#include "thermal_level_info.h"
+#include "thermal_mgr_client.h"
+#endif
 #include "parameters.h"
 #include "power_log.h"
 #include "power_mode_policy.h"
@@ -42,6 +49,13 @@ sptr<SettingObserver> g_autoWindowRotationObserver;
 sptr<SettingObserver> g_vibratorsStateObserver;
 sptr<SettingObserver> g_intellVoiceObserver;
 constexpr const char* DISALLOWED_BATTERY_SAVER_KEY = "persist.edm.disallowed_battery_saver";
+#ifdef THERMAL_POWER_LINKAGE_ENABLE
+// Thermal watchdog: poll period and the minimum gap between two forced downgrades.
+constexpr int64_t THERMAL_WATCHDOG_PERIOD_MS = 30000;
+constexpr int64_t THERMAL_DOWNGRADE_COOLDOWN_MS = 60000;
+// Thermal manager SA id (3303), the same one hidumper and ThermalMgrClient talk to.
+constexpr int32_t THERMAL_SA_ID = 3303;
+#endif
 }
 
 PowerModeModule::PowerModeModule()
@@ -68,6 +82,13 @@ PowerModeModule::PowerModeModule()
     policy->AddAction(PowerModePolicy::ServiceType::SOC_PERF, socPerfAction);
 
     InitPowerModeTransitMap();
+}
+
+PowerModeModule::~PowerModeModule()
+{
+#ifdef THERMAL_POWER_LINKAGE_ENABLE
+    StopThermalWatchdog();
+#endif
 }
 
 void PowerModeModule::InitPowerModeTransitMap()
@@ -108,6 +129,10 @@ void PowerModeModule::InitPowerMode()
 #endif
         POWER_KHILOGI(FEATURE_POWER_MODE, "init power mode done.");
     });
+#ifdef THERMAL_POWER_LINKAGE_ENABLE
+    // Idempotent: StartThermalWatchdog returns early when the thread already exists.
+    StartThermalWatchdog();
+#endif
 }
 
 bool PowerModeModule::IsBootNeedActions()
@@ -168,6 +193,41 @@ PowerErrors PowerModeModule::SetModeItem(PowerMode mode)
     }
 
     /* If it's a valid mode */
+#ifdef THERMAL_POWER_LINKAGE_ENABLE
+    // SR-07 IR-05: thermal admission gate. Entering performance mode while the device is already
+    // WARM or hotter would let scheduling pull more power and heat it further, so reject the
+    // request with a clear reason. This is a forward admission decision on the incoming request,
+    // NOT a reverse mode switch: mode_ is never changed here, and once the level drops below WARM
+    // the same request succeeds again.
+    //
+    // FAIL-SAFE: GetThermalLevel() cannot report why it has no value (it returns COOL when the
+    // thermal SA is unreachable), so a blind COOL would let performance mode through exactly when
+    // the thermal state is unknown. Verify the connection first and refuse on failure: for a heat
+    // protection gate, "cannot observe" must mean "assume hot", not "assume cool".
+    if (mode == PowerMode::PERFORMANCE_MODE) {
+        // Probe the SA instead of trusting GetThermalLevel()'s COOL fallback: that call cannot
+        // report why it has no value, so a blind COOL would admit performance mode exactly when
+        // the thermal state is unknown. For a heat protection gate, "cannot observe" must mean
+        // "assume hot".
+        bool thermalReachable = false;
+        auto saManager = SystemAbilityManagerClient::GetInstance().GetSystemAbilityManager();
+        if (saManager != nullptr) {
+            thermalReachable = (saManager->CheckSystemAbility(THERMAL_SA_ID) != nullptr);
+        }
+        if (!thermalReachable) {
+            POWER_HILOGW(FEATURE_POWER_MODE,
+                "thermal admission: thermal SA unreachable, refuse performance mode");
+            return PowerErrors::ERR_POWER_MODE_TRANSIT_FAILED;
+        }
+        const ThermalLevel level = ThermalMgrClient::GetInstance().GetThermalLevel();
+        if (level >= ThermalLevel::WARM) {
+            POWER_HILOGW(FEATURE_POWER_MODE,
+                "thermal admission rejects performance mode: thermal level %{public}d >= WARM",
+                static_cast<int32_t>(level));
+            return PowerErrors::ERR_POWER_MODE_TRANSIT_FAILED;
+        }
+    }
+#endif
     if (mode < PowerMode::POWER_MODE_MIN || mode > PowerMode::POWER_MODE_MAX) {
         POWER_HILOGW(FEATURE_POWER_MODE, "Invalid mode %{public}d", mode);
         return PowerErrors::ERR_PARAM_INVALID;
@@ -415,7 +475,7 @@ void PowerModeModule::Prepare()
 {
     PublishPowerModeEvent();
     if (callbackMgr_) {
-        callbackMgr_->WaitingCallback();
+        callbackMgr_->WaitingCallback(mode_);
     }
 }
 
@@ -476,7 +536,7 @@ std::pair<int32_t, int32_t> PowerModeModule::CallbackManager::FindCallbackPidUid
     return (iter != cachedRegister_.end()) ? iter->second : std::make_pair(0, 0);
 }
 
-void PowerModeModule::CallbackManager::WaitingCallback()
+void PowerModeModule::CallbackManager::WaitingCallback(PowerMode mode)
 {
     POWER_HILOGD(FEATURE_POWER_MODE, "Mode callback started");
     unique_lock<mutex> lock(mutex_);
@@ -486,7 +546,8 @@ void PowerModeModule::CallbackManager::WaitingCallback()
         if (callback != nullptr) {
             // IPowerModeCallback calling pid uid
             POWER_HILOGI(FEATURE_POWER_MODE, "IPMcbP=%{public}dU=%{public}d", pidUid.first, pidUid.second);
-            PowerMode mode = PowerMode::NORMAL_MODE;
+            // Notify the real mode. This used to construct a local NORMAL_MODE, so every subscriber
+            // always saw NORMAL_MODE regardless of the actual mode (design doc SR-18 / AR-38).
             callback->OnPowerModeChanged(mode);
         }
     }
@@ -674,5 +735,64 @@ void PowerModeModule::SetSocPerfState([[maybe_unused]]bool isBoot)
     }
 #endif
 }
+
+#ifdef THERMAL_POWER_LINKAGE_ENABLE
+void PowerModeModule::StartThermalWatchdog()
+{
+    std::lock_guard<std::mutex> lock(thermalWatchMutex_);
+    if (thermalWatchThread_.joinable()) {
+        return;
+    }
+    thermalWatchStop_ = false;
+    thermalWatchThread_ = std::thread([this] { ThermalWatchdogLoop(); });
+    POWER_HILOGI(FEATURE_POWER_MODE, "thermal watchdog started, period=%{public}lld ms",
+        static_cast<long long>(THERMAL_WATCHDOG_PERIOD_MS));
+}
+
+void PowerModeModule::StopThermalWatchdog()
+{
+    {
+        std::lock_guard<std::mutex> lock(thermalWatchMutex_);
+        thermalWatchStop_ = true;
+    }
+    thermalWatchCv_.notify_all();
+    if (thermalWatchThread_.joinable()) {
+        thermalWatchThread_.join();
+    }
+}
+
+void PowerModeModule::ThermalWatchdogLoop()
+{
+    std::unique_lock<std::mutex> lock(thermalWatchMutex_);
+    while (!thermalWatchStop_) {
+        thermalWatchCv_.wait_for(lock, std::chrono::milliseconds(THERMAL_WATCHDOG_PERIOD_MS),
+            [this] { return thermalWatchStop_.load(); });
+        if (thermalWatchStop_) {
+            break;
+        }
+        lock.unlock();
+        const PowerMode current = mode_;
+        if (current == PowerMode::PERFORMANCE_MODE) {
+            const ThermalLevel level = ThermalMgrClient::GetInstance().GetThermalLevel();
+            const int64_t now = std::chrono::duration_cast<std::chrono::milliseconds>(
+                std::chrono::steady_clock::now().time_since_epoch()).count();
+            if (level >= ThermalLevel::WARM &&
+                (now - lastThermalDowngradeMs_) >= THERMAL_DOWNGRADE_COOLDOWN_MS) {
+                POWER_HILOGW(FEATURE_POWER_MODE,
+                    "thermal watchdog: level %{public}d >= WARM, leaving performance mode",
+                    static_cast<int32_t>(level));
+                lastThermalDowngradeMs_ = now;
+                const PowerErrors ret = SetModeItem(PowerMode::NORMAL_MODE);
+                if (ret != PowerErrors::ERR_OK) {
+                    POWER_HILOGE(FEATURE_POWER_MODE,
+                        "thermal watchdog: leave performance mode failed ret=%{public}d",
+                        static_cast<int32_t>(ret));
+                }
+            }
+        }
+        lock.lock();
+    }
+}
+#endif
 } // namespace PowerMgr
 } // namespace OHOS

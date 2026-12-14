@@ -62,7 +62,8 @@
             "power_manager_feature_enable_screen_decoupling",
             "power_manager_feature_enable_mouse_debounce_after_suspend",
             "power_manager_feature_enable_force_suspend_ignoring_wakelock",
-            "power_manager_feature_multi_user_screen_adaptation"
+            "power_manager_feature_multi_user_screen_adaptation",
+            "power_manager_feature_thermal_mode_admission"
         ],
         "adapted_system_type": [
             "standard"
@@ -111,6 +112,7 @@
                 "safwk",
                 "samgr",
                 "sensor",
+                "thermal_manager",
                 "device_standby",
                 "window_manager",
                 "miscdevice",

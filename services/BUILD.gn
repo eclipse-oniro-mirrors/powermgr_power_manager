@@ -11,6 +11,8 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
+# SR-07 IR-05 thermal admission is gated by a power-side arg (powermgr.gni). Cross-part gni imports
+# are forbidden by the build policy, so power cannot import thermalmgr.gni nor reuse its arg name.
 import("../powermgr.gni")
 
 config("powermgr_public_config") {
@@ -157,6 +159,14 @@ ohos_shared_library("powermgrservice") {
 
   if (has_hiviewdfx_hitrace_part) {
     external_deps += [ "hitrace:hitrace_meter" ]
+  }
+
+  # SR-07 IR-05: thermal admission at the power mode entry. Gated by a power-side arg so that with
+  # the switch off power_manager has no thermal dependency, no define and no code. The define name
+  # matches the thermal side; enable this together with thermal_manager_power_linkage_enable.
+  if (power_manager_feature_thermal_mode_admission) {
+    defines += [ "THERMAL_POWER_LINKAGE_ENABLE" ]
+    external_deps += [ "thermal_manager:thermalsrv_client" ]
   }
 
   if (power_manager_feature_movement) {

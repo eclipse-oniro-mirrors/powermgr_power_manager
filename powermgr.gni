@@ -62,6 +62,12 @@ declare_args() {
   # Create /usr/bin/power-shell -> ../system/bin/power-shell symlink at packaing,
   # so power-shell is reachable via the default shell PATH (/usr/bin) without sudo.
   power_manager_feature_support_usr_symlink = false
+
+  # SR-07 IR-05 thermal admission at the power mode entry. A power-side switch is required because
+  # cross-part gni imports are forbidden and gn rejects redeclaring thermal_manager's arg name. With
+  # this off, power_manager has no thermal dependency, no define and no admission code. Enable it
+  # together with thermal_manager_power_linkage_enable to get the full SR-07 (IR-04 + IR-05).
+  power_manager_feature_thermal_mode_admission = false
 }
 
 defines = []
