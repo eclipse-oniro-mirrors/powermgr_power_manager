@@ -190,10 +190,6 @@ public:
 #ifdef POWER_MANAGER_ENABLE_EXTERNAL_SCREEN_MANAGEMENT
     int32_t GetExternalScreenNumber() const
     {
-        if (switchAction_ != nullptr &&
-            switchAction_->HandleSwitchAction(SwitchActionType::WAKEUP_IN_CLOSED_STATE) != SwitchActionRet::DEFAULT) {
-            return externalScreenNumber_ <= 0 ? 0 : externalScreenNumber_ - 1;
-        }
         return externalScreenNumber_;
     }
     void SetExternalScreenNumber(int32_t exScreenNumber)
@@ -205,6 +201,7 @@ public:
         int32_t displayMode = system::GetIntParameter("const.product.support_display_mode", 0);
         return (displayMode & DISPLAY_MODE_ONLY_SECOND_SCREEN) > 0;
     }
+    bool HasCoverScreen() const;
     bool IsLidOrSwitchOpen();
     void HandleOnlySecondScreenWhenCoverOpen(StateChangeReason reason);
     bool IsLidEventUsed()

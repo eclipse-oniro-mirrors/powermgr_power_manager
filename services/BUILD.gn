@@ -19,6 +19,23 @@ config("powermgr_public_config") {
     "zidl/include",
     "${powermgr_inner_api}/native/include",
   ]
+
+  # These macros affect the layout of classes in public headers, so consumers
+  # must use the same values to keep ABI consistent.
+  if (power_manager_feature_external_screen_management) {
+    defines += [ "POWER_MANAGER_ENABLE_EXTERNAL_SCREEN_MANAGEMENT" ]
+  }
+
+  if (power_manager_feature_wakeup_action) {
+    defines += [ "POWER_MANAGER_WAKEUP_ACTION" ]
+    include_dirs += [ "native/src/wakeup_action" ]
+  }
+
+  if (power_manager_feature_charging_type_setting &&
+      defined(global_parts_info) &&
+      defined(global_parts_info.powermgr_battery_manager)) {
+    defines += [ "POWER_MANAGER_ENABLE_CHARGING_TYPE_SETTING" ]
+  }
 }
 
 config("powermgr_private_config") {

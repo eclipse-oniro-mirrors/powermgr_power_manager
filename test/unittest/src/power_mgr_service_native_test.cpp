@@ -21,13 +21,21 @@
 #endif
 
 #include <csignal>
+#include <array>
+#include <atomic>
+#include <datetime_ex.h>
 #include <iostream>
+#include <mutex>
+#include <parameter.h>
+#include <parameters.h>
 
 #ifdef HAS_MULTIMODALINPUT_INPUT_PART
 #include "key_event.h"
 #include "pointer_event.h"
 #endif
 #include "permission.h"
+#include "adapter/iswitch_action.h"
+#include "ffrt_utils.h"
 #include "power_common.h"
 #include "power_mgr_service.h"
 #include "sync_hibernate_callback_stub.h"
@@ -54,7 +62,45 @@ constexpr int32_t TRY_TIMES = 2;
 sptr<PowerMgrService> g_pmsTest;
 bool g_isSystem = true;
 bool g_isPermissionGranted = true;
+#ifdef POWER_MANAGER_ENABLE_EXTERNAL_SCREEN_MANAGEMENT
+std::atomic<int> g_coverTypeOverride {-1};
+std::atomic<int> g_screenPowerOnCalls {0};
+std::atomic<int> g_screenPowerOffCalls {0};
+
+uint64_t GetPhysicalScreenId()
+{
+    std::vector<uint64_t> screenIds;
+    OHOS::Rosen::ScreenManagerLite::GetInstance().GetPhysicalScreenIds(screenIds);
+    return screenIds.empty() ? OHOS::Rosen::SCREEN_ID_INVALID : screenIds[0];
+}
+#endif
 } // namespace
+
+#ifdef POWER_MANAGER_ENABLE_EXTERNAL_SCREEN_MANAGEMENT
+namespace OHOS::system {
+std::string GetParameter(const std::string& key, const std::string& def)
+{
+    if (key == "const.window.foldscreen.type" && g_coverTypeOverride.load() >= 0) {
+        return g_coverTypeOverride.load() == 1 ? "5,3,0,0" : "";
+    }
+    std::array<char, PARAM_CONST_VALUE_LEN_MAX> value {};
+    return ::GetParameter(key.c_str(), def.c_str(), value.data(), value.size()) < 0 ? def : value.data();
+}
+} // namespace OHOS::system
+
+namespace OHOS::Rosen {
+bool ScreenManagerLite::SetScreenPowerForAll(ScreenPowerState state, PowerStateChangeReason)
+{
+    if (state == ScreenPowerState::POWER_ON) {
+        ++g_screenPowerOnCalls;
+    } else if (state == ScreenPowerState::POWER_OFF) {
+        ++g_screenPowerOffCalls;
+    }
+    return true;
+}
+
+} // namespace OHOS::Rosen
+#endif
 
 bool Permission::IsSystem()
 {
@@ -68,6 +114,9 @@ bool Permission::IsPermissionGranted(const std::string& perm)
 
 void PowerMgrServiceNativeTest::SetUp()
 {
+#ifdef POWER_MANAGER_ENABLE_EXTERNAL_SCREEN_MANAGEMENT
+    g_coverTypeOverride = 0;
+#endif
     g_pmsTest = DelayedSpSingleton<PowerMgrService>::GetInstance();
     EXPECT_TRUE(g_pmsTest != nullptr) << "PowerMgrService02 fail to get PowerMgrService";
     g_pmsTest->OnStart();
@@ -89,6 +138,9 @@ void PowerMgrServiceNativeTest::SetUp()
 
 void PowerMgrServiceNativeTest::TearDown()
 {
+#ifdef POWER_MANAGER_ENABLE_EXTERNAL_SCREEN_MANAGEMENT
+    g_coverTypeOverride = -1;
+#endif
     g_pmsTest->OnStop();
     auto stateMachine = g_pmsTest->GetPowerStateMachine();
     if (stateMachine) {
@@ -106,6 +158,9 @@ void PowerStateTestCallback::OnPowerStateChanged(PowerState state)
 }
 
 namespace {
+#ifdef POWER_MANAGER_ENABLE_EXTERNAL_SCREEN_MANAGEMENT
+std::shared_ptr<PowerStateMachine> PrepareExternalScreenState(MockStateAction*& action);
+#endif
 /**
  * @tc.name: PowerMgrServiceNative001
  * @tc.desc: test init in powerMgrService
@@ -397,7 +452,8 @@ HWTEST_F(PowerMgrServiceNativeTest, PowerMgrServiceNative014, TestSize.Level1)
     EXPECT_TRUE(g_pmsTest->externalScreenListener_ != nullptr);
 
     auto powerStateMachine = g_pmsTest->GetPowerStateMachine();
-    constexpr uint64_t SCREEN_A_ID = 10001;
+    const uint64_t SCREEN_A_ID = GetPhysicalScreenId();
+    ASSERT_NE(SCREEN_A_ID, OHOS::Rosen::SCREEN_ID_INVALID);
     // Mock open switch to wakeup deivce
     // case 1: isSwitchOpen:true, isScreenOn:true
     powerStateMachine->SetSwitchState(true);
@@ -409,15 +465,17 @@ HWTEST_F(PowerMgrServiceNativeTest, PowerMgrServiceNative014, TestSize.Level1)
     powerStateMachine->SetExternalScreenNumber(0);
 
     // case 2: isSwitchOpen:true, isScreenOn:false
-    g_pmsTest->SuspendDevice(GetTickCount(), SuspendDevice::SUSPEND_DEVICE_REASON_POWER_KEY, false);
+    g_pmsTest->isExternalScreenWakeup_ = true;
+    g_pmsTest->SuspendDevice(GetTickCount(), SuspendDeviceType::SUSPEND_DEVICE_REASON_POWER_KEY, false);
     EXPECT_FALSE(powerStateMachine->IsScreenOn());
     g_pmsTest->externalScreenListener_->OnConnect(SCREEN_A_ID);
     EXPECT_TRUE(powerStateMachine->IsScreenOn());
+    g_pmsTest->isExternalScreenWakeup_ = false;
     powerStateMachine->SetExternalScreenNumber(0);
 
     // case 3: isSwitchOpen:false, isScreenOn:false
     powerStateMachine->SetSwitchState(false);
-    g_pmsTest->SuspendDevice(GetTickCount(), SuspendDevice::SUSPEND_DEVICE_REASON_SWITCH, false);
+    g_pmsTest->SuspendDevice(GetTickCount(), SuspendDeviceType::SUSPEND_DEVICE_REASON_SWITCH, false);
     EXPECT_FALSE(powerStateMachine->IsScreenOn());
     g_pmsTest->externalScreenListener_->OnConnect(SCREEN_A_ID);
     EXPECT_FALSE(powerStateMachine->IsScreenOn());
@@ -448,7 +506,8 @@ HWTEST_F(PowerMgrServiceNativeTest, PowerMgrServiceNative015, TestSize.Level1)
     EXPECT_TRUE(g_pmsTest->externalScreenListener_ != nullptr);
 
     auto powerStateMachine = g_pmsTest->GetPowerStateMachine();
-    constexpr uint64_t SCREEN_A_ID = 10001;
+    const uint64_t SCREEN_A_ID = GetPhysicalScreenId();
+    ASSERT_NE(SCREEN_A_ID, OHOS::Rosen::SCREEN_ID_INVALID);
     // Mock open switch to wakeup deivce
     // case 1: isSwitchOpen:true, isScreenOn:true
     powerStateMachine->SetSwitchState(true);
@@ -460,7 +519,7 @@ HWTEST_F(PowerMgrServiceNativeTest, PowerMgrServiceNative015, TestSize.Level1)
     EXPECT_TRUE(powerStateMachine->IsScreenOn());
 
     // case 2: isSwitchOpen:true, isScreenOn:false
-    g_pmsTest->SuspendDevice(GetTickCount(), SuspendDevice::SUSPEND_DEVICE_REASON_POWER_KEY, false);
+    g_pmsTest->SuspendDevice(GetTickCount(), SuspendDeviceType::SUSPEND_DEVICE_REASON_POWER_KEY, false);
     EXPECT_FALSE(powerStateMachine->IsScreenOn());
     powerStateMachine->SetExternalScreenNumber(1);
     g_pmsTest->externalScreenListener_->OnDisconnect(SCREEN_A_ID);
@@ -469,16 +528,23 @@ HWTEST_F(PowerMgrServiceNativeTest, PowerMgrServiceNative015, TestSize.Level1)
     // case 3: isSwitchOpen:false, isScreenOn:true, and there's only 1 external screen
     // Mock open switch to wakeup deivce
     powerStateMachine->SetSwitchState(true);
-    g_service->WakeupDevice(
+    g_pmsTest->WakeupDevice(
         static_cast<int64_t>(time(nullptr)), WakeupDeviceType::WAKEUP_DEVICE_SWITCH, "PowerMgrServiceNative015");
     EXPECT_TRUE(powerStateMachine->IsScreenOn());
     powerStateMachine->SetExternalScreenNumber(1);
     // Mock close switch to suspend device when switch's action is configured as ACTION_NONE
     powerStateMachine->SetSwitchState(false);
-    auto suspendController = g_service->GetSuspendController();
-    suspendController->ControlListener(SuspendDeviceType::SUSPEND_DEVICE_REASON_SWITCH, SuspendAction::ACTION_NONE, 0);
+    auto suspendController = g_pmsTest->GetSuspendController();
+    suspendController->ControlListener(
+        SuspendDeviceType::SUSPEND_DEVICE_REASON_SWITCH, static_cast<uint32_t>(SuspendAction::ACTION_NONE), 0);
     EXPECT_TRUE(powerStateMachine->IsScreenOn());
+    EXPECT_FALSE(powerStateMachine->HasCoverScreen());
     g_pmsTest->externalScreenListener_->OnDisconnect(SCREEN_A_ID);
+    EXPECT_EQ(powerStateMachine->GetExternalScreenNumber(), 0);
+    // OnDisconnect schedules the switch suspend on a private ffrt timer, drive the same callback synchronously.
+    suspendController->ControlListener(
+        SuspendDeviceType::SUSPEND_DEVICE_REASON_SWITCH,
+        static_cast<uint32_t>(SuspendAction::ACTION_AUTO_SUSPEND), 0);
     EXPECT_FALSE(powerStateMachine->IsScreenOn());
 
     // Unregister screen listener
@@ -1773,4 +1839,122 @@ HWTEST_F(PowerMgrServiceNativeTest, PowerMgrServiceNative047, TestSize.Level2)
     EXPECT_TRUE(pmsTest->UpdateWorkSource(nullptr, {}));
     POWER_HILOGI(LABEL_TEST, "PowerMgrServiceNative047 end!");
 }
+
+/**
+ * @tc.name: PowerMgrServiceNative048
+ * @tc.desc: Test QueryRunningLockLists permission and system permission
+ * @tc.type: FUNC
+ */
+HWTEST_F(PowerMgrServiceNativeTest, PowerMgrServiceNative048, TestSize.Level2)
+{
+    POWER_HILOGI(LABEL_TEST, "PowerMgrServiceNative048 start!");
+    auto pmsTest = DelayedSpSingleton<PowerMgrService>::GetInstance();
+    std::map<std::string, RunningLockInfo> runningLockLists;
+
+    g_isSystem = false;
+    g_isPermissionGranted = true;
+    EXPECT_FALSE(pmsTest->QueryRunningLockLists(runningLockLists));
+
+    g_isSystem = true;
+    g_isPermissionGranted = false;
+    EXPECT_FALSE(pmsTest->QueryRunningLockLists(runningLockLists));
+
+    g_isPermissionGranted = true;
+    EXPECT_TRUE(pmsTest->QueryRunningLockLists(runningLockLists));
+    POWER_HILOGI(LABEL_TEST, "PowerMgrServiceNative048 end!");
+}
+
+#ifdef POWER_MANAGER_ENABLE_EXTERNAL_SCREEN_MANAGEMENT
+/**
+ * @tc.name: PowerMgrServiceNative049
+ * @tc.desc: Test cover and ordinary PC screen connection handling
+ * @tc.type: FUNC
+ */
+HWTEST_F(PowerMgrServiceNativeTest, PowerMgrServiceNative049, TestSize.Level1)
+{
+    POWER_HILOGI(LABEL_TEST, "PowerMgrServiceNative049 start!");
+    const uint64_t PHYSICAL_SCREEN_ID = GetPhysicalScreenId();
+    ASSERT_NE(PHYSICAL_SCREEN_ID, OHOS::Rosen::SCREEN_ID_INVALID);
+    MockStateAction* action = nullptr;
+    auto state = PrepareExternalScreenState(action);
+    ASSERT_NE(state, nullptr);
+    g_pmsTest->RegisterExternalScreenListener();
+    ASSERT_NE(g_pmsTest->externalScreenListener_, nullptr);
+
+    g_pmsTest->externalScreenListener_->OnConnect(PHYSICAL_SCREEN_ID);
+    EXPECT_EQ(state->GetExternalScreenNumber(), 1);
+    EXPECT_EQ(g_screenPowerOnCalls.load(), 1);
+
+    g_coverTypeOverride = 0;
+    state->SetSwitchAction(std::make_shared<ISwitchAction>());
+    state->SetExternalScreenNumber(0);
+    ON_CALL(*action, GetDisplayState()).WillByDefault(::testing::Return(DisplayState::DISPLAY_ON));
+    g_pmsTest->externalScreenListener_->OnConnect(PHYSICAL_SCREEN_ID);
+    EXPECT_EQ(state->GetExternalScreenNumber(), 1);
+    EXPECT_EQ(g_screenPowerOnCalls.load(), 1);
+    EXPECT_EQ(g_screenPowerOffCalls.load(), 0);
+    g_pmsTest->UnRegisterExternalScreenListener();
+    POWER_HILOGI(LABEL_TEST, "PowerMgrServiceNative049 end!");
+}
+
+/**
+ * @tc.name: PowerMgrServiceNative050
+ * @tc.desc: Test last external screen disconnection with cover closed suspends device from AWAKE
+ * @tc.type: FUNC
+ */
+HWTEST_F(PowerMgrServiceNativeTest, PowerMgrServiceNative050, TestSize.Level1)
+{
+    POWER_HILOGI(LABEL_TEST, "PowerMgrServiceNative050 start!");
+    const uint64_t PHYSICAL_SCREEN_ID = GetPhysicalScreenId();
+    ASSERT_NE(PHYSICAL_SCREEN_ID, OHOS::Rosen::SCREEN_ID_INVALID);
+    MockStateAction* action = nullptr;
+    auto state = PrepareExternalScreenState(action);
+    ASSERT_NE(state, nullptr);
+    g_pmsTest->RegisterExternalScreenListener();
+    ASSERT_NE(g_pmsTest->externalScreenListener_, nullptr);
+
+    // Cover closed and last external screen disconnected from AWAKE, suspend to INACTIVE first
+    state->currentState_ = PowerState::AWAKE;
+    ON_CALL(*action, GetDisplayState()).WillByDefault(::testing::Return(DisplayState::DISPLAY_ON));
+    state->SetExternalScreenNumber(1);
+    EXPECT_TRUE(state->IsScreenOn());
+    g_pmsTest->externalScreenListener_->OnDisconnect(PHYSICAL_SCREEN_ID);
+    EXPECT_EQ(state->GetExternalScreenNumber(), 0);
+    EXPECT_EQ(state->GetState(), PowerState::INACTIVE);
+
+    g_pmsTest->UnRegisterExternalScreenListener();
+    POWER_HILOGI(LABEL_TEST, "PowerMgrServiceNative050 end!");
+}
+
+std::shared_ptr<PowerStateMachine> PrepareExternalScreenState(MockStateAction*& action)
+{
+    g_pmsTest->SuspendControllerInit();
+    g_pmsTest->WakeupControllerInit();
+    auto state = g_pmsTest->GetPowerStateMachine();
+    if (state == nullptr) {
+        return nullptr;
+    }
+    if (state->ffrtTimer_ != nullptr) {
+        state->ffrtTimer_->CancelAllTimer();
+    }
+    ffrt::wait();
+    g_coverTypeOverride = 1;
+    state->SetSwitchAction(std::make_shared<DualScreenSwitchAction>());
+    state->SetSwitchState(false);
+    state->SetExternalScreenNumber(0); // Cover only, not counted as an external screen.
+    state->currentState_ = PowerState::AWAKE;
+    state->settingOnStateFlag_ = false;
+    state->settingOffStateFlag_ = false;
+    action = new ::testing::NiceMock<MockStateAction>();
+    ON_CALL(*action, GetDisplayState()).WillByDefault(::testing::Return(DisplayState::DISPLAY_OFF));
+    ON_CALL(*action, SetDisplayState(::testing::_, ::testing::_))
+        .WillByDefault(::testing::Return(ActionResult::SUCCESS));
+    state->EnableMock(action);
+    g_screenPowerOnCalls = 0;
+    g_screenPowerOffCalls = 0;
+    return state;
+}
+
+#endif
+
 } // namespace

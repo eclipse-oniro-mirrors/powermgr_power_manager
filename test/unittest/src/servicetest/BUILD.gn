@@ -72,6 +72,7 @@ deps_ex = [
   "libxml2:libxml2",
   "safwk:system_ability_fwk",
   "samgr:samgr_proxy",
+  "window_manager:libdm_lite",
   "googletest:gtest_main",
   "googletest:gmock_main",
   "data_share:datashare_common",

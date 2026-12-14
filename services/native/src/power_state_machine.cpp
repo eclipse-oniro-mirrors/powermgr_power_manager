@@ -319,6 +319,11 @@ void PowerStateMachine::InitSwitchAction()
 }
 
 #ifdef POWER_MANAGER_ENABLE_EXTERNAL_SCREEN_MANAGEMENT
+bool PowerStateMachine::HasCoverScreen() const
+{
+    return system::GetParameter("const.window.foldscreen.type", "") == "5,3,0,0";
+}
+
 void PowerStateMachine::HandleOnlySecondScreenWhenCoverOpen(StateChangeReason reason)
 {
     if (!IsOnlySecondDisplayModeSupported()) {
@@ -1132,6 +1137,13 @@ bool PowerStateMachine::IsScreenOnWithRechecking()
 bool PowerStateMachine::IsScreenOnAcqLock()
 {
     std::lock_guard<ffrt::mutex> lock(stateMutex_);
+#ifdef POWER_MANAGER_ENABLE_EXTERNAL_SCREEN_MANAGEMENT
+    // The display state of SPN devices is inaccurate when there's an external screen, use power state instead
+    if (HasCoverScreen() && GetExternalScreenNumber() > 0) {
+        PowerState powerState = GetState();
+        return (powerState == PowerState::AWAKE) || (powerState == PowerState::DIM);
+    }
+#endif
     DisplayState state = stateAction_->GetDisplayState();
     bool isScreenOn = (state == DisplayState::DISPLAY_ON) || (state == DisplayState::DISPLAY_DIM);
     return isScreenOn;

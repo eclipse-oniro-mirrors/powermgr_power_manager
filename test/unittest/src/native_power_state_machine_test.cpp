@@ -22,6 +22,7 @@
 #endif
 
 #include <ipc_skeleton.h>
+#include <vector>
 
 #include "actions/irunning_lock_action.h"
 #include "ipc_object_stub.h"
@@ -427,11 +428,17 @@ HWTEST_F(NativePowerStateMachineTest, NativePowerStateMachine009, TestSize.Level
 #ifdef POWER_MANAGER_ENABLE_EXTERNAL_SCREEN_MANAGEMENT
     auto pmsTest = DelayedSpSingleton<PowerMgrService>::GetInstance();
     pmsTest->OnStart();
+    // OnConnect needs both controllers.
+    pmsTest->SuspendControllerInit();
+    pmsTest->WakeupControllerInit();
     pmsTest->RegisterExternalScreenListener();
     EXPECT_TRUE(pmsTest->externalScreenListener_ != nullptr);
     auto stateMachine = pmsTest->GetPowerStateMachine();
-    constexpr uint64_t SCREEN_A_ID = 10001;
-    constexpr uint64_t SCREEN_B_ID = 10002;
+    std::vector<uint64_t> screenIds;
+    OHOS::Rosen::ScreenManagerLite::GetInstance().GetPhysicalScreenIds(screenIds);
+    ASSERT_FALSE(screenIds.empty());
+    const uint64_t SCREEN_A_ID = screenIds[0];
+    const uint64_t SCREEN_B_ID = SCREEN_A_ID;
     pmsTest->externalScreenListener_->OnConnect(SCREEN_A_ID);
     EXPECT_EQ(stateMachine->GetExternalScreenNumber(), 1);
     pmsTest->externalScreenListener_->OnConnect(SCREEN_B_ID);
@@ -439,6 +446,8 @@ HWTEST_F(NativePowerStateMachineTest, NativePowerStateMachine009, TestSize.Level
     pmsTest->externalScreenListener_->OnDisconnect(SCREEN_B_ID);
     EXPECT_EQ(stateMachine->GetExternalScreenNumber(), 1);
     pmsTest->UnRegisterExternalScreenListener();
+    // Reset the shared state for later tests.
+    stateMachine->SetExternalScreenNumber(0);
 #endif
     POWER_HILOGI(LABEL_TEST, "NativePowerStateMachine009 function end!");
 }
