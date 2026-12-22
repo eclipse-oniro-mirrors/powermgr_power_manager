@@ -76,6 +76,48 @@
             "attr":{
                 "priority":"translate"
             }
+        },
+        {
+            "name":"confirm_button",
+            "value":"Aceptar",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"browse_files_option",
+            "value":"Examinar archivos",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"browse_files_option_description",
+            "value":"Carga el otro dispositivo lentamente, pero te permite acceder a sus archivos.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"select_dev_connection_mode_title",
+            "value":"Selecciona un modo de conexión del dispositivo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reverse_charge_option_description",
+            "value":"Carga el otro dispositivo rápidamente, pero no permite el acceso a los archivos.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reverse_charge_option",
+            "value":"SuperCharge inversa",
+            "attr":{
+                "priority":"translate"
+            }
         }
     ]
 }

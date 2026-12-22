@@ -76,6 +76,48 @@
             "attr":{
                 "priority":"translate"
             }
+        },
+        {
+            "name":"confirm_button",
+            "value":"OK",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"browse_files_option",
+            "value":"Ver ficheiros",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"browse_files_option_description",
+            "value":"Carregamento lento, mas permite aceder aos ficheiros do outro dispositivo.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"select_dev_connection_mode_title",
+            "value":"Selecionar o modo de ligação do dispositivo",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reverse_charge_option_description",
+            "value":"Carregamento rápido, mas não permite aceder aos ficheiros do outro dispositivo.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reverse_charge_option",
+            "value":"SuperCharge inverso",
+            "attr":{
+                "priority":"translate"
+            }
         }
     ]
 }

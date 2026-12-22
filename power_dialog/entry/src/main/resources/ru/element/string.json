@@ -76,6 +76,48 @@
             "attr":{
                 "priority":"translate"
             }
+        },
+        {
+            "name":"confirm_button",
+            "value":"OK",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"browse_files_option",
+            "value":"Просмотр файлов",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"browse_files_option_description",
+            "value":"Медленная зарядка другого устройства с возможностью доступа к его файлам.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"select_dev_connection_mode_title",
+            "value":"Выберите режим подключения устройства",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reverse_charge_option_description",
+            "value":"Быстрая зарядка другого устройства без доступа к его файлам.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reverse_charge_option",
+            "value":"Супербыстрая обратная зарядка",
+            "attr":{
+                "priority":"translate"
+            }
         }
     ]
 }

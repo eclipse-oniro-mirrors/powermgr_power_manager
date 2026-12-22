@@ -76,6 +76,48 @@
             "attr":{
                 "priority":"translate"
             }
+        },
+        {
+            "name":"confirm_button",
+            "value":"ตกลง",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"browse_files_option",
+            "value":"เรียกดูไฟล์",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"browse_files_option_description",
+            "value":"ชาร์จอุปกรณ์อื่นช้า แต่สามารถให้คุณเข้าถึงไฟล์ของอุปกรณ์ได้",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"select_dev_connection_mode_title",
+            "value":"เลือกโหมดการเชื่อมต่ออุปกรณ์",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reverse_charge_option_description",
+            "value":"ชาร์จอุปกรณ์อื่นอย่างรวดเร็ว แต่ไม่อนุญาตให้เข้าถึงไฟล์ของอุปกรณ์",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reverse_charge_option",
+            "value":"การชาร์จ SuperCharge แบบย้อนกลับ",
+            "attr":{
+                "priority":"translate"
+            }
         }
     ]
 }

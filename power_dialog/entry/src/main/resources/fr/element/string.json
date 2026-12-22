@@ -76,6 +76,48 @@
             "attr":{
                 "priority":"translate"
             }
+        },
+        {
+            "name":"confirm_button",
+            "value":"OK",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"browse_files_option",
+            "value":"Parcourir les fichiers",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"browse_files_option_description",
+            "value":"Charge l'autre appareil lentement, mais vous permet d'accéder à ses fichiers.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"select_dev_connection_mode_title",
+            "value":"Sélectionner le mode de connexion de l'appareil",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reverse_charge_option_description",
+            "value":"Charge l'autre appareil rapidement, mais ne permet pas d'accéder à ses fichiers.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reverse_charge_option",
+            "value":"SuperCharge inversée",
+            "attr":{
+                "priority":"translate"
+            }
         }
     ]
 }

@@ -76,6 +76,48 @@
             "attr":{
                 "priority":"LT"
             }
+        },
+        {
+            "name":"confirm_button",
+            "value":"جەزملەش",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"browse_files_option",
+            "value":"ھۆججەت كۆرۈش",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"browse_files_option_description",
+            "value":"ئۇلاق ئۈسكۈنە ئاستا توكلىنىدۇ ۋە ھۆججەت ئاچقىلى بولىدۇ.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"select_dev_connection_mode_title",
+            "value":"ئۈسكۈنە ئۇلاش ھالىتى",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reverse_charge_option_description",
+            "value":"تەتۈر تېز توكلايدۇ، ئەمما ئۇلاق ئۈسكۈنىدىن ھۆججەت ئاچقىلى بولمايدۇ.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reverse_charge_option",
+            "value":"تەتۈر بەك تېز توكلاشنى ئېچىش",
+            "attr":{
+                "priority":"translate"
+            }
         }
     ]
 }

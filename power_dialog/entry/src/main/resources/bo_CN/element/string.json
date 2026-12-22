@@ -76,6 +76,48 @@
             "attr":{
                 "priority":"LT"
             }
+        },
+        {
+            "name":"confirm_button",
+            "value":"གཏན་འཁེལ།",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"browse_files_option",
+            "value":"ཡིག་ཆ་བཤར་ལྟ།",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"browse_files_option_description",
+            "value":"སྦྲེལ་ཟིན་པའི་སྒྲིག་ཆས་ལ་གློག་གསོག་དལ་མོར་བྱེད། ཆབས་ཅིག་ཡིག་ཆ་བཤར་ལྟ་བྱ་ཆོག",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"select_dev_connection_mode_title",
+            "value":"སྒྲིག་ཆས་སྦྲེལ་མཐུད་རྣམ་པ་འདེམས་པ།",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reverse_charge_option_description",
+            "value":"ལྡོག་ཕྱོགས་གློག་གསོག་དེ་བས་མགྱོགས། འོན་ཀྱང་སྦྲེལ་ཟིན་པའི་སྒྲིག་ཆས་ཀྱི་ཡིག་ཆར་བཤར་ལྟ་བྱེད་མི་ཐུབ།",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reverse_charge_option",
+            "value":"ལྡོག་ཕྱོགས་མགྱོགས་མྱུར་གློག་གསོག་ཁ་འབྱེད།",
+            "attr":{
+                "priority":"translate"
+            }
         }
     ]
 }
