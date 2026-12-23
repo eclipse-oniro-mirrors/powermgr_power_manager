@@ -152,7 +152,7 @@
         },
         {
             "name":"reverse_charge_option",
-            "value":"反向超级快充",
+            "value":"开启反向超级快充",
             "attr":{
                 "priority":"translate"
             }

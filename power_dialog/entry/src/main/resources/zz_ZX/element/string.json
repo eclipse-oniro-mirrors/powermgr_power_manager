@@ -107,6 +107,30 @@
         {
             "name":"inject_input_reason",
             "value":"[TS_974173]_inject event"
+        },
+        {
+            "name":"confirm_button",
+            "value":"[TS_1294343]_OK"
+        },
+        {
+            "name":"browse_files_option",
+            "value":"[TS_1294348]_Browse files"
+        },
+        {
+            "name":"browse_files_option_description",
+            "value":"[TS_1294344]_Charges the other device slowly, but lets you access its files."
+        },
+        {
+            "name":"select_dev_connection_mode_title",
+            "value":"[TS_1294345]_Select device connection mode"
+        },
+        {
+            "name":"reverse_charge_option_description",
+            "value":"[TS_1294346]_Charges the other device rapidly, but doesn't allow file access."
+        },
+        {
+            "name":"reverse_charge_option",
+            "value":"[TS_1294347]_Reverse SuperCharge"
         }
     ]
 }

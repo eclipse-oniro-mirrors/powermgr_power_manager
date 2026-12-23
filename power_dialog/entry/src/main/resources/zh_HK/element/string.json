@@ -76,6 +76,48 @@
             "attr":{
                 "priority":"LT"
             }
+        },
+        {
+            "name":"confirm_button",
+            "value":"確定",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"browse_files_option",
+            "value":"瀏覽檔案",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"browse_files_option_description",
+            "value":"對已連接裝置慢速充電，同時可以瀏覽檔案",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"select_dev_connection_mode_title",
+            "value":"選擇裝置連接模式",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reverse_charge_option_description",
+            "value":"逆向充電更快，但無法瀏覽已連接裝置檔案",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reverse_charge_option",
+            "value":"啟用逆向超級快速充電",
+            "attr":{
+                "priority":"translate"
+            }
         }
     ]
 }

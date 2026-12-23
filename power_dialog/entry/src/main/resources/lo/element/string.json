@@ -76,6 +76,48 @@
             "attr":{
                 "priority":"translate"
             }
+        },
+        {
+            "name":"confirm_button",
+            "value":"ຕົກລົງ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"browse_files_option",
+            "value":"ທ່ອງເບິ່ງໄຟລ໌",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"browse_files_option_description",
+            "value":"ສາກອຸປະກອນອີກເຄື່ອງຢ່າງຊ້າໆ, ແຕ່ໃຫ້ທ່ານເຂົ້າເຖິງໄຟລ໌ຂອງມັນໄດ້.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"select_dev_connection_mode_title",
+            "value":"ເລືອກໂໝດການເຊື່ອມຕໍ່ອຸປະກອນ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reverse_charge_option_description",
+            "value":"ສາກອຸປະກອນອີກເຄື່ອງຢ່າງໄວວາ, ແຕ່ບໍ່ອະນຸຍາດການເຂົ້າເຖິງໄຟລ໌.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reverse_charge_option",
+            "value":"ສາກດ່ວນສຸດແບບຢ້ອນກັບ",
+            "attr":{
+                "priority":"translate"
+            }
         }
     ]
 }

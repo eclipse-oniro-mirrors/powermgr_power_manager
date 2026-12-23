@@ -157,7 +157,7 @@
         },
         {
             "name":"browse_files_option_description",
-            "value":"Slowly charges the connected device while allowing file browsing",
+            "value":"Charges the other device slowly, but lets you access its files.",
             "attr":{
                 "priority":"translate"
             }
@@ -171,7 +171,7 @@
         },
         {
             "name":"reverse_charge_option_description",
-            "value":"Charges faster, but file browsing is unavailable",
+            "value":"Charges the other device rapidly, but doesn't allow file access.",
             "attr":{
                 "priority":"translate"
             }

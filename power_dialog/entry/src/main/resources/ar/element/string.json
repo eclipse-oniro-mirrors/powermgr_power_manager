@@ -76,6 +76,48 @@
             "attr":{
                 "priority":"translate"
             }
+        },
+        {
+            "name":"confirm_button",
+            "value":"موافق",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"browse_files_option",
+            "value":"تصفح الملفات",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"browse_files_option_description",
+            "value":"شحن الجهاز الآخر ببطء، وإتاحة الوصول إلى ملفاته.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"select_dev_connection_mode_title",
+            "value":"تحديد وضع الاتصال بالجهاز",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reverse_charge_option_description",
+            "value":"شحن الجهاز الآخر بسرعة، وعدم إتاحة الوصول إلى ملفاته.",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reverse_charge_option",
+            "value":"الشحن العكسي فائق السرعة",
+            "attr":{
+                "priority":"translate"
+            }
         }
     ]
 }

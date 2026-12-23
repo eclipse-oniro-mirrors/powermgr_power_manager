@@ -76,6 +76,48 @@
             "attr":{
                 "priority":"translate"
             }
+        },
+        {
+            "name":"confirm_button",
+            "value":"အိုကေ",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"browse_files_option",
+            "value":"ဖိုင်များ လေ့လာကြည့်ရှုရန်",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"browse_files_option_description",
+            "value":"အခြား စက်ကို အားသွင်းရာတွင် နှေးကွေးသော်လည်း ထိုစက်၏ ဖိုင်များကို ဝင်ရောက်ကြည့်ရှုခွင့် ပေးပါသည်။",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"select_dev_connection_mode_title",
+            "value":"စက် ချိတ်ဆက်မှု အမျိုးအစား ရွေးချယ်ရန်",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reverse_charge_option_description",
+            "value":"အခြား စက်ကို အားသွင်းရာတွင် မြန်ဆန်သော်လည်း ဖိုင်များ ဝင်ရောက်ကြည့်ရှုခွင့် မပြုပါ။",
+            "attr":{
+                "priority":"translate"
+            }
+        },
+        {
+            "name":"reverse_charge_option",
+            "value":"SuperCharge ဖြင့် ပြန်လှန်အားသွင်းမှု",
+            "attr":{
+                "priority":"translate"
+            }
         }
     ]
 }
