@@ -50,6 +50,7 @@ public:
     void AllowAutoSleep();
     void DisallowAutoSleep();
     void SetSuspendTag(const std::string& tag);
+    void ResumeSuspendAfterHdiRestart();
 #ifdef POWER_MANAGER_ENABLE_FORCE_SUSPEND_IGNORING_WAKELOCK
     bool ForceSuspendEx(const std::string& mode, const std::string& tag);
 #endif
@@ -82,6 +83,7 @@ private:
     sptr<OHOS::HDI::ServiceManager::V1_0::IServiceManager> hdiServiceMgr_ { nullptr };
     sptr<HdiServiceStatusListener::IServStatListener> hdiServStatListener_ { nullptr };
     std::atomic<bool> allowSleepTask_ {false};
+    std::atomic<bool> needResumeSuspend_ {false};
     FFRTQueue queue_ {"power_system_suspend_controller"};
 };
 } // namespace PowerMgr

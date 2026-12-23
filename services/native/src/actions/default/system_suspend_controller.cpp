@@ -55,6 +55,7 @@ void SystemSuspendController::RegisterHdiStatusListener()
             if (status.status == SERVIE_STATUS_START) {
                 FFRTTask task = [this] {
                     RegisterPowerHdiCallback();
+                    ResumeSuspendAfterHdiRestart();
                 };
                 FFRTUtils::SubmitTask(task);
                 POWER_HILOGI(COMP_SVC, "power interface service start");
@@ -63,6 +64,7 @@ void SystemSuspendController::RegisterHdiStatusListener()
                 if (powerInterface_) {
                     powerInterface_ = nullptr;
                 }
+                needResumeSuspend_ = true;
                 POWER_HILOGW(COMP_SVC, "power interface service stop, unregister interface");
             }
         }));
@@ -84,6 +86,7 @@ void SystemSuspendController::ResetHandle()
     hdiServStatListener_ = nullptr;
     hdiServiceMgr_ = nullptr;
     powerInterface_ = nullptr;
+    needResumeSuspend_ = true;
 }
 
 sptr<V1_3::IPowerInterface> SystemSuspendController::GetPowerInterface()
@@ -176,6 +179,20 @@ void SystemSuspendController::AllowAutoSleep()
 void SystemSuspendController::DisallowAutoSleep()
 {
     allowSleepTask_ = false;
+}
+
+void SystemSuspendController::ResumeSuspendAfterHdiRestart()
+{
+    if (!needResumeSuspend_.exchange(false)) {
+        POWER_HILOGI(COMP_SVC, "power hdi not lost, skip resuming suspend");
+        return;
+    }
+    if (!allowSleepTask_.load()) {
+        POWER_HILOGI(COMP_SVC, "auto sleep is not allowed, skip resuming suspend after hdi restart");
+        return;
+    }
+    POWER_HILOGW(COMP_SVC, "power hdi restarted in sleep, resume auto suspend");
+    Suspend([]() {}, []() {}, false);
 }
 
 void SystemSuspendController::Suspend(
