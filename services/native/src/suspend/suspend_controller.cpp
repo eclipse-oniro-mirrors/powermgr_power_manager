@@ -237,7 +237,9 @@ void SuspendController::Init()
         POWER_HILOGI(FEATURE_SUSPEND, "registered type=%{public}u action=%{public}u delayMs=%{public}u",
             (*source).GetReason(), (*source).GetAction(), (*source).GetDelay());
         std::shared_ptr<SuspendMonitor> monitor = SuspendMonitor::CreateMonitor(*source);
-        if (monitor == nullptr) continue;
+        if (monitor == nullptr) {
+            continue;
+        }
         monitor->RegisterListener([this](SuspendDeviceType reason, uint32_t action, uint32_t delay) {
             this->ControlListener(reason, action, delay);
         });
