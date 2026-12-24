@@ -550,7 +550,7 @@ void PowerModeModule::SetDisplayOffTime(bool isBoot)
     }
     int32_t time = DelayedSingleton<PowerModePolicy>::GetInstance()
         ->GetPowerModeValuePolicy(PowerModePolicy::ServiceType::DISPLAY_OFFTIME);
-    if (time == INIT_VALUE_FALSE) {
+    if (time == PowerModePolicy::INIT_VALUE_FALSE) {
         return;
     }
     auto pms = DelayedSpSingleton<PowerMgrService>::GetInstance();
@@ -563,7 +563,7 @@ void PowerModeModule::SetSleepTime([[maybe_unused]] bool isBoot)
 {
     int32_t time = DelayedSingleton<PowerModePolicy>::GetInstance()
         ->GetPowerModeValuePolicy(PowerModePolicy::ServiceType::SLEEPTIME);
-    if (time == INIT_VALUE_FALSE) {
+    if (time == PowerModePolicy::INIT_VALUE_FALSE) {
         return;
     }
     auto pms = DelayedSpSingleton<PowerMgrService>::GetInstance();
@@ -580,7 +580,7 @@ void PowerModeModule::SetAutoAdjustBrightness(bool isBoot)
         ->GetPowerModeValuePolicy(PowerModePolicy::ServiceType::AUTO_ADJUST_BRIGHTNESS);
     auto status = static_cast<SettingHelper::SwitchStatus>(value);
     POWER_HILOGD(FEATURE_POWER_MODE, "Set auto adjust brightness status: %{public}d", status);
-    if (value == INIT_VALUE_FALSE) {
+    if (value == PowerModePolicy::INIT_VALUE_FALSE) {
         return;
     }
     SettingHelper::SetSettingAutoAdjustBrightness(status);
@@ -594,7 +594,7 @@ void PowerModeModule::SetLcdBrightness(bool isBoot)
     int32_t lcdBrightness = DelayedSingleton<PowerModePolicy>::GetInstance()
         ->GetPowerModeValuePolicy(PowerModePolicy::ServiceType::LCD_BRIGHTNESS);
     POWER_HILOGD(FEATURE_POWER_MODE, "Set lcd Brightness: %{public}d", lcdBrightness);
-    if (lcdBrightness == INIT_VALUE_FALSE) {
+    if (lcdBrightness == PowerModePolicy::INIT_VALUE_FALSE) {
         return;
     }
     SettingHelper::SetSettingBrightness(lcdBrightness);
@@ -611,7 +611,7 @@ void PowerModeModule::SetVibration(bool isBoot)
     int32_t vibration = DelayedSingleton<PowerModePolicy>::GetInstance()
         ->GetPowerModeValuePolicy(PowerModePolicy::ServiceType::VIBRATORS_STATE);
     POWER_HILOGI(FEATURE_POWER_MODE, "Set vibrate state %{public}d", vibration);
-    if (vibration == INIT_VALUE_FALSE) {
+    if (vibration == PowerModePolicy::INIT_VALUE_FALSE) {
         return;
     }
     SettingHelper::SetSettingVibration(static_cast<SettingHelper::SwitchStatus>(vibration));
@@ -625,7 +625,7 @@ void PowerModeModule::SetWindowRotation(bool isBoot)
     int32_t rotation = DelayedSingleton<PowerModePolicy>::GetInstance()
         ->GetPowerModeValuePolicy(PowerModePolicy::ServiceType::AUTO_WINDOWN_RORATION);
     POWER_HILOGD(FEATURE_POWER_MODE, "Set window rotation state %{public}d", rotation);
-    if (rotation == INIT_VALUE_FALSE) {
+    if (rotation == PowerModePolicy::INIT_VALUE_FALSE) {
         return;
     }
     SettingHelper::SetSettingWindowRotation(static_cast<SettingHelper::SwitchStatus>(rotation));
@@ -639,7 +639,7 @@ void PowerModeModule::SetIntellVoiceState(bool isBoot)
     int32_t state = DelayedSingleton<PowerModePolicy>::GetInstance()
         ->GetPowerModeValuePolicy(PowerModePolicy::ServiceType::INTELL_VOICE);
     POWER_HILOGD(FEATURE_POWER_MODE, "Set intell voice state %{public}d", state);
-    if (state == INIT_VALUE_FALSE) {
+    if (state == PowerModePolicy::INIT_VALUE_FALSE) {
         return;
     }
     SettingHelper::SetSettingIntellVoice(static_cast<SettingHelper::SwitchStatus>(state));
@@ -649,7 +649,7 @@ void PowerModeModule::SetSocPerfState([[maybe_unused]]bool isBoot)
 {
     int32_t state = DelayedSingleton<PowerModePolicy>::GetInstance()
         ->GetPowerModeValuePolicy(PowerModePolicy::ServiceType::SOC_PERF);
-    if (state == INIT_VALUE_FALSE) {
+    if (state == PowerModePolicy::INIT_VALUE_FALSE) {
         return;
     }
     POWER_HILOGD(FEATURE_POWER_MODE, "Set soc perf state %{public}d", state);

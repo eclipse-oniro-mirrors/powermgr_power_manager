@@ -190,8 +190,8 @@ HWTEST_F (PowerModeModuleNativeTest, PowerModePolicyNativeTest001, TestSize.Leve
     GTEST_LOG_(INFO) << "PowerModePolicyNativeTest001 start.";
     POWER_HILOGI(LABEL_TEST, "PowerModePolicyNativeTest001 function start!");
     PowerModePolicy *powerModePolicyTest = new PowerModePolicy();
-    EXPECT_TRUE(powerModePolicyTest->GetPowerModeValuePolicy(MODEITEM) == INIT_VALUE_FALSE);
-    EXPECT_TRUE(powerModePolicyTest->GetPolicyFromMap(MODEITEM) == INIT_VALUE_FALSE);
+    EXPECT_TRUE(powerModePolicyTest->GetPowerModeValuePolicy(MODEITEM) == PowerModePolicy::INIT_VALUE_FALSE);
+    EXPECT_TRUE(powerModePolicyTest->GetPolicyFromMap(MODEITEM) == PowerModePolicy::INIT_VALUE_FALSE);
     powerModePolicyTest->ReadPowerModePolicy(READODE);
     powerModePolicyTest->ComparePowerModePolicy();
     ModeActionPolicy action;

@@ -22,13 +22,12 @@
 #include <list>
 #include "power_save_mode.h"
 
-#define INIT_VALUE_FALSE (-2)
-#define LAST_MODE_FLAG 0
-
 namespace OHOS {
 namespace PowerMgr {
 class PowerModePolicy {
 public:
+    static constexpr int32_t INIT_VALUE_FALSE = -2;
+
     class ServiceType {
     public:
         static constexpr uint32_t DISPLAY_OFFTIME = 101;
