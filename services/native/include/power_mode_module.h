@@ -27,16 +27,16 @@
 #include "ipower_mode_callback.h"
 #include "power_errors.h"
 
-#define FLAG_FALSE (-1)
-#define LAST_MODE_FLAG 0
-#define SETTINGS_PRIVIDER_VALUE_LCD_BRIGHTNESS 99
-#define SETTINGS_PRIVIDER_VALUE_VIBRATION 1
-#define SETTINGS_PRIVIDER_VALUE_ROTATION 1
-
 namespace OHOS {
 namespace PowerMgr {
 class PowerModeModule {
 public:
+    static constexpr int32_t FLAG_FALSE = -1;
+    static constexpr int32_t LAST_MODE_FLAG = 0;
+    static constexpr int32_t SETTINGS_PRIVIDER_VALUE_LCD_BRIGHTNESS = 99;
+    static constexpr int32_t SETTINGS_PRIVIDER_VALUE_VIBRATION = 1;
+    static constexpr int32_t SETTINGS_PRIVIDER_VALUE_ROTATION = 1;
+
     enum SocPerformance {
         STANDARD = 0,
         HIGH = 1,
