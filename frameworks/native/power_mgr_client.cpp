@@ -52,6 +52,7 @@ std::mutex g_instanceMutex;
 constexpr int32_t MAX_SCENE_NAME_STRING_SIZE = 128;
 constexpr int32_t MAX_CONFIG_VALUE_STRING_SIZE = 128;
 constexpr uint32_t PARAM_MAX_NUM = 10;
+constexpr int32_t ASYNC_REPLY_WAIT_MS = 100;
 
 PowerMgrClient::PowerMgrClient()
 {
@@ -370,7 +371,7 @@ PowerErrors PowerMgrClient::ForceSuspendDevice(const std::string& apiVersion)
     int32_t result = proxy->ForceSuspendDeviceIpc(GetTickCount(), powerProxy);
     RETURN_IF_WITH_RET(result != ERR_OK, PowerErrors::ERR_CONNECTION_FAIL);
     // Wait for the asynchronous callback to return, with a timeout of 100 milliseconds
-    PowerErrors ret = static_cast<PowerErrors>(asyncCallback->WaitForAsyncReply(100));
+    PowerErrors ret = static_cast<PowerErrors>(asyncCallback->WaitForAsyncReply(ASYNC_REPLY_WAIT_MS));
     POWER_HILOGD(FEATURE_SUSPEND, "Calling ForceSuspendDevice Success");
     return ret;
 }
@@ -721,7 +722,7 @@ PowerErrors PowerMgrClient::Hibernate(bool clearMemory, const std::string& reaso
     int32_t result = proxy->HibernateIpc(clearMemory, reason, powerProxy);
     RETURN_IF_WITH_RET(result != ERR_OK, PowerErrors::ERR_CONNECTION_FAIL);
     // Wait for the asynchronous callback to return, with a timeout of 100 milliseconds
-    PowerErrors ret = static_cast<PowerErrors>(asyncCallback->WaitForAsyncReply(100));
+    PowerErrors ret = static_cast<PowerErrors>(asyncCallback->WaitForAsyncReply(ASYNC_REPLY_WAIT_MS));
     return ret;
 }
 
