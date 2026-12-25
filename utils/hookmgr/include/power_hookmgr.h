@@ -22,6 +22,7 @@
 #include "modulemgr.h"
 #include "iproximity_controller.h"
 #include "iscreen_common_event_controller.h"
+#include "power_state_machine_info.h"
 
 namespace OHOS {
 namespace PowerMgr {
@@ -33,6 +34,7 @@ enum class PowerHookStage : int32_t {
     POWER_PRE_DO_SHUTDOWN,
     POWER_PROXIMITY_CONTROLLER_INIT,
     POWER_SCREEN_COMMON_EVENT_CUSTOMIZED_CONTROLLER_INIT,
+    POWER_PRE_WAKEUP_FILTER,
     POWER_HOOK_STAGE_MAX = 1000,
 };
 
@@ -48,6 +50,11 @@ struct ProximityControllerContext {
 
 struct ScreenCommonEventCustomizedContext {
     std::shared_ptr<IScreenCommonEventController> controllerPtr {nullptr};
+};
+
+struct WakeupBlockContext {
+    WakeupDeviceType wakeupType {WakeupDeviceType::WAKEUP_DEVICE_UNKNOWN};
+    bool blocked {false};
 };
 
 HOOK_MGR* GetPowerHookMgr();

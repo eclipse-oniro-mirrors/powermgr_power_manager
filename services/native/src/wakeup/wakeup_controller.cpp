@@ -34,6 +34,7 @@
 #include "power_cjson_utils.h"
 #include "power_errors.h"
 #include "power_log.h"
+#include "power_hookmgr.h"
 #include "power_mgr_service.h"
 #include "power_state_callback_stub.h"
 #include "power_utils.h"
@@ -758,9 +759,25 @@ void InputCallback::OnInputEvent(std::shared_ptr<KeyEvent> keyEvent) const
         }
     }
     POWER_HILOGD(FEATURE_WAKEUP, "[UL_POWER] KeyEvent wakeupType=%{public}u, keyCode=%{public}d", wakeupType, keyCode);
-    if (wakeupType != WakeupDeviceType::WAKEUP_DEVICE_UNKNOWN) {
-        wakeupController->ExecWakeupMonitorByReason(wakeupType);
+    HandleWakeupEvent(*wakeupController, wakeupType);
+}
+
+void InputCallback::HandleWakeupEvent(WakeupController& wakeupController, WakeupDeviceType wakeupType) const
+{
+    if (wakeupType == WakeupDeviceType::WAKEUP_DEVICE_UNKNOWN) {
+        return;
     }
+    if (wakeupType == WakeupDeviceType::WAKEUP_DEVICE_DOUBLE_CLICK) {
+        HOOK_MGR* hookMgr = GetPowerHookMgr();
+        WakeupBlockContext context;
+        context.wakeupType = wakeupType;
+        HookMgrExecute(hookMgr, static_cast<int32_t>(PowerHookStage::POWER_PRE_WAKEUP_FILTER), &context, nullptr);
+        if (context.blocked) {
+            POWER_HILOGI(FEATURE_WAKEUP, "[UL_POWER] wakeup blocked by hook, reason=%{public}u", wakeupType);
+            return;
+        }
+    }
+    wakeupController.ExecWakeupMonitorByReason(wakeupType);
 }
 
 bool InputCallback::TouchEventAfterScreenOn(std::shared_ptr<PointerEvent> pointerEvent, PowerState state) const
