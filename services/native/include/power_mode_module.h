@@ -18,6 +18,10 @@
 
 #include <map>
 #include <set>
+#include <atomic>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
 #include "ipc_skeleton.h"
 #include <common_event_data.h>
 #include <common_event_manager.h>
@@ -42,7 +46,7 @@ public:
         HIGH = 1,
     };
     PowerModeModule();
-    ~PowerModeModule() = default;
+    ~PowerModeModule();
     void InitPowerMode();
     PowerErrors SetModeItem(PowerMode mode);
     PowerMode GetModeItem();
@@ -62,7 +66,7 @@ private:
         void OnRemoteDied(const wptr<IRemoteObject>& remote) override;
         void AddCallback(const sptr<IPowerModeCallback>& callback);
         void RemoveCallback(const sptr<IPowerModeCallback>& callback);
-        void WaitingCallback();
+        void WaitingCallback(PowerMode mode);
 
     private:
         void AddCallbackPidUid(const sptr<IRemoteObject>& callback);
@@ -97,6 +101,15 @@ private:
     void InitPowerModeTransitMap();
     bool IsBootNeedActions();
     bool CanTransitTo(PowerMode from, PowerMode to);
+#ifdef THERMAL_POWER_LINKAGE_ENABLE
+    // SR-07 follow-up: the admission gate only rejects ENTERING performance mode. A device that
+    // entered it while cool must also LEAVE it when the level climbs, otherwise the original
+    // "gets slower the longer it runs" symptom survives the fix. Read-only thermal query, one
+    // downgrade per crossing, 60s cooldown so a flapping level cannot thrash the mode.
+    void StartThermalWatchdog();
+    void StopThermalWatchdog();
+    void ThermalWatchdogLoop();
+#endif
 
     sptr<CallbackManager> callbackMgr_;
     void UpdateModepolicy();
@@ -114,6 +127,13 @@ private:
     std::mutex mutex_;
     std::once_flag isReady_;
     std::shared_ptr<EventFwk::CommonEventSubscriber> subscriberPtr_ {nullptr};
+#ifdef THERMAL_POWER_LINKAGE_ENABLE
+    std::thread thermalWatchThread_;
+    std::atomic<bool> thermalWatchStop_ {false};
+    std::mutex thermalWatchMutex_;
+    std::condition_variable thermalWatchCv_;
+    int64_t lastThermalDowngradeMs_ {0};
+#endif
 };
 } // namespace PowerMgr
 } // namespace OHOS
