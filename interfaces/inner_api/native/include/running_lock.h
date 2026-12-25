@@ -52,7 +52,7 @@ public:
 
     /**
      * Release the runninglock, no matter how many times Lock() was called.
-	 * The release can be done by calling UnLock() only once.
+     * The release can be done by calling UnLock() only once.
      */
     ErrCode UnLock();
 

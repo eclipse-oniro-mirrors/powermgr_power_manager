@@ -1182,12 +1182,12 @@ void SuspendController::SetLastForceSuspendStartTime(int64_t time)
 {
     lastForceSuspendStartTime_ = time;
 }
- 	 
+
 int64_t SuspendController::GetLastForceSuspendStartTime()
 {
     return lastForceSuspendStartTime_;
 }
- 	 
+
 int64_t SuspendController::GetMouseDebounceTimeAfterSuspend()
 {
     return mouseDebounceTimeAfterSuspend_;
