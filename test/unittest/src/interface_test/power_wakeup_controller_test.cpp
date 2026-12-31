@@ -30,6 +30,7 @@
 #include "power_mgr_service.h"
 #include "power_state_machine.h"
 #include "setting_helper.h"
+#include "power_hookmgr.h"
 
 using namespace testing::ext;
 using namespace OHOS::PowerMgr;
@@ -43,6 +44,7 @@ static constexpr int32_t RECOVER_DISPLAY_OFF_TIME_S = 30 * 1000;
 static constexpr int32_t DISPLAY_POWER_MANAGER_ID = 3308;
 static const std::string TEST_DEVICE_ID = "test_device_id";
 static int32_t g_event = -1;
+static int32_t g_blockHookCallCount = 0;
 
 #ifdef HAS_MULTIMODALINPUT_INPUT_PART
 class InputCallbackMock : public IInputEventConsumer {
@@ -97,6 +99,46 @@ MMI::PointerEvent::PointerItem CreatePointerItem(
     item.SetDisplayY(displayLocation.second);
     item.SetPressed(isPressed);
     return item;
+}
+
+void EnsureDoubleClickMonitor(const std::shared_ptr<WakeupController>& ctrl)
+{
+    if (ctrl->monitorMap_.find(WakeupDeviceType::WAKEUP_DEVICE_DOUBLE_CLICK) != ctrl->monitorMap_.end()) {
+        return;
+    }
+    WakeupSource source(WakeupDeviceType::WAKEUP_DEVICE_DOUBLE_CLICK, 1, 0);
+    auto monitor = WakeupMonitor::CreateMonitor(source);
+    if (monitor == nullptr) {
+        return;
+    }
+    monitor->RegisterListener([ctrl](WakeupDeviceType reason) { ctrl->ControlListener(reason); });
+    monitor->Init();
+    ctrl->monitorMap_.emplace(WakeupDeviceType::WAKEUP_DEVICE_DOUBLE_CLICK, monitor);
+}
+
+int BlockWakeupHook(const HOOK_INFO* /*hookInfo*/, void* executionContext)
+{
+    if (executionContext == nullptr) {
+        return -1;
+    }
+    auto* ctx = static_cast<WakeupBlockContext*>(executionContext);
+    if (ctx->wakeupType == WakeupDeviceType::WAKEUP_DEVICE_DOUBLE_CLICK) {
+        ctx->blocked = true;
+        ++g_blockHookCallCount;
+    }
+    return 0;
+}
+
+int PassThroughHook(const HOOK_INFO* /*hookInfo*/, void* executionContext)
+{
+    if (executionContext == nullptr) {
+        return -1;
+    }
+    auto* ctx = static_cast<WakeupBlockContext*>(executionContext);
+    if (ctx->wakeupType == WakeupDeviceType::WAKEUP_DEVICE_DOUBLE_CLICK) {
+        ++g_blockHookCallCount;
+    }
+    return 0;
 }
 #endif
 
@@ -753,6 +795,88 @@ HWTEST_F(PowerWakeupControllerTest, PowerWakeupControllerTest023, TestSize.Level
     g_service->SwitchSubscriberCancel();
     GTEST_LOG_(INFO) << "PowerWakeupControllerTest023: end";
     POWER_HILOGI(LABEL_TEST, "PowerWakeupControllerTest023 function end!");
+}
+#endif
+
+/**
+ * @tc.name: PowerWakeupControllerTest056
+ * @tc.desc: test OnInputEvent(DOUBLE_CLICK) allows the wakeup without a hook and with a pass-through hook
+ * @tc.type: FUNC
+ */
+#ifdef HAS_MULTIMODALINPUT_INPUT_PART
+HWTEST_F(PowerWakeupControllerTest, PowerWakeupControllerTest056, TestSize.Level0)
+{
+    POWER_HILOGI(LABEL_TEST, "PowerWakeupControllerTest056 function start!");
+    g_service->WakeupControllerInit();
+    g_service->SuspendControllerInit();
+    auto ctrl = g_service->wakeupController_;
+    EnsureDoubleClickMonitor(ctrl);
+    InputCallback callback;
+    auto keyEvent = OHOS::MMI::KeyEvent::Create();
+    ASSERT_NE(keyEvent, nullptr);
+    keyEvent->SetKeyAction(MMI::KeyEvent::KEY_ACTION_DOWN);
+    keyEvent->SetKeyCode(OHOS::MMI::KeyEvent::KEYCODE_F1);
+    // scenario 1: no hook registered, double-click wakes up
+    g_service->SuspendDevice(static_cast<int64_t>(time(nullptr)),
+        SuspendDeviceType::SUSPEND_DEVICE_REASON_APPLICATION, false);
+    EXPECT_FALSE(g_service->IsScreenOn());
+    g_blockHookCallCount = 0;
+    callback.OnInputEvent(keyEvent);
+    sleep(SLEEP_WAIT_TIME_S);
+    EXPECT_EQ(static_cast<uint32_t>(ctrl->stateMachine_->GetState()),
+        static_cast<uint32_t>(PowerState::AWAKE));
+    // scenario 2: pass-through hook loaded but not blocking, still wakes up
+    HOOK_MGR* hookMgr = GetPowerHookMgr();
+    ASSERT_TRUE(hookMgr != nullptr);
+    EXPECT_EQ(HookMgrAdd(hookMgr, static_cast<int32_t>(PowerHookStage::POWER_PRE_WAKEUP_FILTER), 0,
+        PassThroughHook), 0);
+    g_service->SuspendDevice(static_cast<int64_t>(time(nullptr)),
+        SuspendDeviceType::SUSPEND_DEVICE_REASON_APPLICATION, false);
+    EXPECT_FALSE(g_service->IsScreenOn());
+    g_blockHookCallCount = 0;
+    callback.OnInputEvent(keyEvent);
+    sleep(SLEEP_WAIT_TIME_S);
+    EXPECT_TRUE(g_blockHookCallCount > 0);
+    EXPECT_EQ(static_cast<uint32_t>(ctrl->stateMachine_->GetState()),
+        static_cast<uint32_t>(PowerState::AWAKE));
+    HookMgrDel(hookMgr, static_cast<int32_t>(PowerHookStage::POWER_PRE_WAKEUP_FILTER), PassThroughHook);
+    POWER_HILOGI(LABEL_TEST, "PowerWakeupControllerTest056 function end!");
+}
+#endif
+
+/**
+ * @tc.name: PowerWakeupControllerTest057
+ * @tc.desc: test OnInputEvent(DOUBLE_CLICK) is intercepted by a blocking hook
+ * @tc.type: FUNC
+ */
+#ifdef HAS_MULTIMODALINPUT_INPUT_PART
+HWTEST_F(PowerWakeupControllerTest, PowerWakeupControllerTest057, TestSize.Level0)
+{
+    POWER_HILOGI(LABEL_TEST, "PowerWakeupControllerTest057 function start!");
+    g_service->WakeupControllerInit();
+    g_service->SuspendControllerInit();
+    auto ctrl = g_service->wakeupController_;
+    EnsureDoubleClickMonitor(ctrl);
+    InputCallback callback;
+    auto keyEvent = OHOS::MMI::KeyEvent::Create();
+    ASSERT_NE(keyEvent, nullptr);
+    keyEvent->SetKeyAction(MMI::KeyEvent::KEY_ACTION_DOWN);
+    keyEvent->SetKeyCode(OHOS::MMI::KeyEvent::KEYCODE_F1);
+    // scenario 1: blocking hook intercepts the double-click, screen stays off
+    HOOK_MGR* hookMgr = GetPowerHookMgr();
+    ASSERT_TRUE(hookMgr != nullptr);
+    EXPECT_EQ(HookMgrAdd(hookMgr, static_cast<int32_t>(PowerHookStage::POWER_PRE_WAKEUP_FILTER), 0,
+        BlockWakeupHook), 0);
+    g_service->SuspendDevice(static_cast<int64_t>(time(nullptr)),
+        SuspendDeviceType::SUSPEND_DEVICE_REASON_APPLICATION, false);
+    EXPECT_FALSE(g_service->IsScreenOn());
+    g_blockHookCallCount = 0;
+    callback.OnInputEvent(keyEvent);
+    EXPECT_EQ(g_blockHookCallCount, 1);
+    EXPECT_NE(static_cast<uint32_t>(ctrl->stateMachine_->GetState()),
+        static_cast<uint32_t>(PowerState::AWAKE));
+    HookMgrDel(hookMgr, static_cast<int32_t>(PowerHookStage::POWER_PRE_WAKEUP_FILTER), BlockWakeupHook);
+    POWER_HILOGI(LABEL_TEST, "PowerWakeupControllerTest057 function end!");
 }
 #endif
 } // namespace
